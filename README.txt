@@ -1,21 +1,21 @@
 YOUR PORTFOLIO SITE
 
 EDIT IT
-Open content.js in any text editor (Notepad and TextEdit both work). Every word, project,
+Open content.js in any text editor (Notepad and TextEdit both work). Every word, folder,
 ability, interest and link is in there, with notes beside each part. Save, then reload the page.
 
 SEE IT ON YOUR COMPUTER
 Double-click index.html. You need to be online, because the 3D library and fonts load from the web.
 
-ADD PICTURES
-Make a folder called "images" next to index.html and put your files in it.
-In content.js write, for example,  image: "images/harbour.jpg"
-JPG or WebP, about 1600 pixels wide, works well.
-When you preview by double-clicking, your own pictures may show flat instead of bending as you
-scroll. That is a browser safety rule for local files. They bend once the site is online.
+ADD GRAPHICS TO A FOLDER
+Put the files in the "images" folder next to index.html. Then list them in content.js, under work:
+   { title: "Campaign posters", note: "Spring 2026", images: ["images/poster-1.png", "images/poster-2.png"] }
+For a caption, write  { src: "images/poster-1.png", caption: "Town hall poster" }  in place of the file name.
+JPG, PNG or WebP, about 1600 pixels wide, works well. A folder with images: [] shows empty frames.
 
-CHANGE THE COLOURS
-In content.js, change  hue: 0  to any number up to 360. The whole world turns with it.
+THE COLOURS
+Night #101b29, navy #1d2639, slate #465975, mist #7b8ca6, bone #e0e1dd.
+Pages use them from the top of index.html, the 3D scenes from SPOTS in world.js.
 
 PUT IT ONLINE
 1. Host it. Any static host works: Netlify, Cloudflare Pages, GitHub Pages or Vercel.

@@ -6,15 +6,15 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() 
 const safe = u => /^(https?:|mailto:|tel:|[\w./#-]+$)/i.test(u || '') && !/^\s*javascript:/i.test(u) ? u : '#';
 const ARROW = '<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 2l9 9M11 3.5V11H3.5"/></svg>';
 const HOUR = { home: 'Before dawn', work: 'Morning', now: 'Noon', abilities: 'Late afternoon', interests: 'Dusk', contact: 'Night' };
-const LIST = { work: S.work?.projects, now: S.now?.items, abilities: S.abilities?.items, interests: S.interests?.items };
+const LIST = { work: S.work?.folders, now: S.now?.items, abilities: S.abilities?.items, interests: S.interests?.items };
 const PAGES = ['home', 'work', 'now', 'abilities', 'interests', 'contact'].filter(p => !(p in LIST) || LIST[p]?.length);
 const label = p => p === 'home' ? 'Home' : S[p].menu || p;
 const slug = t => t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
-const jobs = (S.work?.projects || []).map((p, i, a) => ({ ...p, id: 'work-' + slug(p.title) + (a.findIndex(q => slug(q.title) === slug(p.title)) < i ? '-' + i : ''), art: p.image, gal: p.gallery?.length ? p.gallery : [] }));
+const jobs = (S.work?.folders || []).map((p, i, a) => ({ ...p, images: (p.images || []).map(g => typeof g === 'string' ? { src: g } : g), id: 'work-' + slug(p.title) + (a.findIndex(q => slug(q.title) === slug(p.title)) < i ? '-' + i : '') }));
 
 /* turn every page colour by look.hue, to match the world */
 const hue = +S.look?.hue || 0;
-if (hue) for (const v of ['ink', 'paper', 'blue', 'coral', 'butter', 'sky']) { const h = getComputedStyle(D.documentElement).getPropertyValue('--' + v).trim(), c = `oklch(from ${h} l c calc(h + ${hue}))`; if (CSS.supports('color', c)) D.documentElement.style.setProperty('--' + v, c); }
+if (hue) for (const v of ['ink', 'navy', 'slate', 'mist', 'paper']) { const h = getComputedStyle(D.documentElement).getPropertyValue('--' + v).trim(), c = `oklch(from ${h} l c calc(h + ${hue}))`; if (CSS.supports('color', c)) D.documentElement.style.setProperty('--' + v, c); }
 
 D.title = S.name + (S.role ? ', ' + S.role : '');
 $$('[data-t]').forEach(e => e.textContent = get(e.dataset.t) || '');
@@ -29,7 +29,7 @@ $('#nav').innerHTML = PAGES.filter(p => ['work', 'now', 'abilities', 'contact'].
 $('#mlist').innerHTML = PAGES.map(p => `<li><a href="#${p}" data-p="${p}" aria-label="${esc(label(p))}">${[...label(p)].map((c, i) => `<span class="l" aria-hidden="true" style="--i:${i}">${esc(c)}</span>`).join('')}</a></li>`).join('');
 const spot = i => { const a = Math.PI * (1 - (i + .35) / (PAGES.length - .3)); return [230 + Math.cos(a) * 200, 220 - Math.sin(a) * 200]; };
 $('#dots').innerHTML = PAGES.map((p, i) => { const [x, y] = spot(i); return `<circle cx="${x}" cy="${y}" r="4"/>`; }).join('');
-const dial = p => { const i = Math.max(0, PAGES.indexOf(p)), [x, y] = spot(i); $('#dsun').style.transform = `translate(${x}px,${y}px)`; $('#dsun').style.fill = p === 'contact' ? 'var(--paper)' : p === 'interests' ? 'var(--coral)' : ''; $('#dhour').textContent = HOUR[p] || ''; };
+const dial = p => { const i = Math.max(0, PAGES.indexOf(p)), [x, y] = spot(i); $('#dsun').style.transform = `translate(${x}px,${y}px)`; $('#dsun').style.fill = p === 'contact' || p === 'home' ? 'var(--slate)' : p === 'interests' ? 'var(--mist)' : ''; $('#dhour').textContent = HOUR[p] || ''; };
 $$('#mlist a').forEach(a => ['pointerenter', 'focus'].forEach(e => a.addEventListener(e, () => dial(a.dataset.p)))); $('#mlist').addEventListener('pointerleave', () => dial(root(page)));
 const menu = on => { D.body.classList.toggle('menu-open', on); $('#menu').inert = !on; $('#burger').setAttribute('aria-expanded', on); $('#burger').setAttribute('aria-label', on ? 'Close menu' : 'Open menu'); $('main').inert = on; if (on) dial(root(page)); };
 $('#burger').onclick = () => menu(!D.body.classList.contains('menu-open'));
@@ -37,14 +37,9 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if (D.body.classLis
 
 /* fill the pages */
 const first = PAGES[1]; $('#cta').href = '#' + first; $('#cta').innerHTML = (first === 'work' ? 'See the work' : esc(label(first))) + ARROW;
-const pic = (src, alt = '') => `<span class="pic">${src ? `<img src="${esc(src)}" alt="${esc(alt)}">` : ''}</span>`;
-if (jobs.length) {
-  $('#cards').innerHTML = jobs.map(j => `<a class="card" href="#${j.id}" data-ring="Open" data-type="${esc(j.type)}">${pic(j.art)}<span class="cap"><h3>${esc(j.title)}</h3><span>${esc([j.type, j.year].filter(Boolean).join(', '))}</span></span><p>${esc(j.summary)}</p></a>`).join('');
-  const types = [...new Set(jobs.map(j => j.type).filter(Boolean))]; $('#sample').textContent = S.sampleNote || ''; if (!S.sampleNote) $('#sample').remove();
-  $('#filters').innerHTML = ['', ...types].map((t, i) => `<button aria-pressed="${!i}" data-f="${esc(t)}">${esc(t || 'All')}<sup>${t ? jobs.filter(j => j.type === t).length : jobs.length}</sup></button>`).join(''); if (types.length < 2) $('#filters').remove();
-  $('#filters')?.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#filters button').forEach(x => x.setAttribute('aria-pressed', x === b)); $$('.card').forEach(c => c.hidden = b.dataset.f && c.dataset.type !== b.dataset.f); kick = 60; });
-}
-const Q = [['var(--coral)', 'var(--ink)'], ['var(--blue)', 'var(--paper)'], ['var(--butter)', 'var(--ink)']], WAVE = '<svg viewBox="0 0 400 16" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 9Q25 0 50 9T100 9T150 9T200 9T250 9T300 9T350 9T400 9V16H0Z"/></svg>';
+const count = j => j.images.length ? j.images.length + (j.images.length === 1 ? ' graphic' : ' graphics') : 'Coming soon', bg = g => g ? ` style="background-image:url('${esc(safe(g.src))}')"` : '';
+$('#cards').innerHTML = jobs.map((j, i) => `<a class="folder f" style="--n:${i}" href="#${j.id}" data-ring="Open"><span class="fld" aria-hidden="true"><i class="back"></i><i class="leaf"${bg(j.images[1])}></i><i class="leaf two"${bg(j.images[0])}></i><i class="front"></i></span><h3>${esc(j.title)}</h3><p>${esc(j.note || count(j))}</p></a>`).join('');
+const Q = [['var(--mist)', 'var(--ink)'], ['var(--slate)', 'var(--paper)'], ['var(--navy)', 'var(--paper)']], WAVE = '<svg viewBox="0 0 400 16" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 9Q25 0 50 9T100 9T150 9T200 9T250 9T300 9T350 9T400 9V16H0Z"/></svg>';
 $('#tides').innerHTML = (S.now?.items || []).map((n, i) => { const has = n.progress !== undefined && n.progress !== '', v = has ? Math.max(0, Math.min(100, +n.progress || 0)) : 56, big = n.mark || (has ? v + '%' : ''); return `<article class="tide f" style="--n:${i + 2};--v:${v};--q:${Q[i % 3][0]};--r:${v < 26 ? 'var(--ink)' : Q[i % 3][1]}"><div class="tank"><div class="sea">${WAVE}</div><span class="st">${esc(n.stage)}</span><span class="pc">${esc(big)}</span></div><h3>${esc(n.title)}</h3><p>${esc(n.note)}</p></article>`; }).join('');
 $('#abl').innerHTML = (S.abilities?.items || []).map((a, i) => `<div class="ab"><button aria-expanded="${!i}" aria-controls="ab${i}">${esc(a.name)}<i aria-hidden="true"></i></button><div class="in${i ? '' : ' open'}" id="ab${i}"><div><p>${esc(a.detail)}</p><p>${esc(a.tools)}</p></div></div></div>`).join('');
 if (S.abilities?.more?.length) $('#abl').insertAdjacentHTML('afterend', `<div class="more f" style="--n:5"><h3>${esc(S.abilities.moreTitle)}</h3><dl>${S.abilities.more.map(m => `<div><dt>${esc(m.name)}</dt><dd>${esc(m.note)}</dd></div>`).join('')}</dl></div>`);
@@ -75,31 +70,29 @@ for (const n of ['pointerup', 'pointercancel']) fe.addEventListener(n, () => F.d
 fe.addEventListener('wheel', e => { e.preventDefault(); F.vx -= e.deltaX * .05; F.vy -= e.deltaY * .05; if (calm) { F.x -= e.deltaX; F.y -= e.deltaY; drift(0); } }, { passive: false });
 fe.addEventListener('keydown', e => { const k = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (k) { e.preventDefault(); if (calm) { F.x += k[0] * 80; F.y += k[1] * 80; drift(0); } else { F.vx += k[0] * 9; F.vy += k[1] * 9; } } });
 
-/* one project */
-let pplanes = [];
+/* one folder of graphics. Empty frames hold the places until there are pictures */
 function project(j) {
-  const n = jobs[(jobs.indexOf(j) + 1) % jobs.length], art = j.art, g = j.gal;
-  $('#pbody').innerHTML = `${pic(art, j.title)}<h2></h2><div class="pg"><p class="lead f">${esc(j.summary)}</p><dl class="f" style="--n:2">${[['Role', j.role], ['Made with', j.madeWith], ['Kind', j.type], ['Where', j.where], ['When', j.dates || j.year]].filter(r => r[1]).map(r => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl><div class="story f" style="--n:3">${(j.story || []).map(p => `<p>${esc(p)}</p>`).join('')}${j.link ? `<p><a class="pill" href="${esc(safe(j.link))}" target="_blank" rel="noopener">Visit the project${ARROW}</a></p>` : ''}</div></div>${g.length ? `<div class="gal">${g.map(s => pic(s)).join('')}</div>` : ''}<a class="on-to" href="#${jobs.length > 1 ? n.id : 'work'}">${jobs.length > 1 ? `Next <b>${esc(n.title)}</b>` : `Back to <b>${esc(label('work'))}</b>`}</a>`;
+  const n = jobs[(jobs.indexOf(j) + 1) % jobs.length], g = j.images;
+  $('#pbody').innerHTML = `<a class="up f" href="#work">All folders</a><h2></h2><p class="lead f">${esc(j.note || (g.length ? count(j) : 'Graphics for this folder are on the way.'))}</p><div class="shots f" style="--n:3">${g.length ? g.map((s, i) => `<a class="shot" href="${esc(safe(s.src))}" target="_blank" rel="noopener"><img src="${esc(safe(s.src))}" alt="${esc(s.caption || j.title + ', graphic ' + (i + 1))}" loading="lazy">${s.caption ? `<span>${esc(s.caption)}</span>` : ''}</a>`).join('') : [1.25, .8, 1, .8, 1.25, 1].map(r => `<span class="shot empty" aria-hidden="true" style="aspect-ratio:${r}"></span>`).join('')}</div><a class="on-to" href="#${jobs.length > 1 ? n.id : 'work'}">${jobs.length > 1 ? `Next <b>${esc(n.title)}</b>` : `Back to <b>${esc(label('work'))}</b>`}</a>`;
   split($('#pbody h2'), j.title); $('#project').scrollTop = 0;
 }
 
 /* moving between pages */
-let page = '', live = false, kick = 0, gl = false, busy = 0; const root = p => p.startsWith('work-') ? 'work' : p, planes = {};
+let cues = [], page = '', live = false, gl = false, busy = 0; const root = p => p.startsWith('work-') ? 'work' : p;
 const bendy = () => gl && fine && !calm;
 function show(id, instant) {
   if (id === page) return; const was = page, j = jobs.find(x => x.id === id); page = id; menu(false);
-  const el = $(j ? '#project' : '#' + id), wasProj = was.startsWith('work-'), same = root(was) === root(id) && was, card = j && planes[id];
-  let start = null; if (j && bendy()) { const src = was === 'work' ? card?.el : wasProj ? pplanes[0]?.el : null; if (src) { const b = src.getBoundingClientRect(); if (b.bottom > 0 && b.top < innerHeight && was === 'work') start = [b.left, b.top, b.width, b.height]; } }
-  for (const p in planes) planes[p].on = id === 'work';
-  pplanes.forEach(p => p.kill()); pplanes = [];
+  const el = $(j ? '#project' : '#' + id), wasProj = was.startsWith('work-'), same = root(was) === root(id) && was;
   $$('main section').forEach(s => { if (s !== el || wasProj) s.classList.remove('on'); s.inert = s !== el; });
-  if (j) { project(j); if (bendy()) $$('#pbody .pic').forEach((e, i) => { const im = e.querySelector('img'); if (!im) return; const p = World.plane(e, im.src, { like: i ? null : planes[id] }); p.on = true; p.order = 2; if (!i && start) { p.from = start; p.k = 0; p.u.op.value = 1; if (card) card.u.op.value = 0; } pplanes.push(p); }); }
+  if (j) project(j);
   if (el !== $('#work') || !wasProj) el.scrollTop = 0; tgt = el.scrollTop; cur = el;
-  const len = 2.5; if (gl) { World.veil.paperT = j ? 1 : 0; if (root(id) !== World.to) instant ? World.jump(root(id)) : World.go(root(id), len); else if (instant && id === 'home') World.rise(); }
-  const wait = instant || calm || same ? 60 : 1150; busy = performance.now() + (calm || instant ? 300 : same ? 700 : len * 1000 - 300); clearTimeout(show.t);
-  show.t = setTimeout(() => { el.classList.add('on'); D.body.classList.toggle('light', el.dataset.tone === 'light'); if (was && live) (el.querySelector('h1,h2') || el).setAttribute('tabindex', '-1'), (el.querySelector('h1,h2') || el).focus({ preventScroll: true }); }, wait);
-  if (!same && !instant) setTimeout(() => D.body.classList.toggle('light', el.dataset.tone === 'light'), calm ? 0 : 700);
-  setTimeout(() => { D.body.dataset.page = root(page); }, instant || calm || !was ? 0 : 700);
+  const fly = gl && !instant && !calm && root(id) !== World.to, len = [root(was), root(id)].sort().join() === 'home,work' ? 3 : 2.5;
+  if (gl) { World.veil.paperT = j ? 1 : 0; if (root(id) !== World.to) instant ? World.jump(root(id)) : World.go(root(id), len); else if (instant && id === 'home') World.rise(); }
+  busy = performance.now() + (fly ? len * 1000 - 200 : 700);
+  /* colours turn over halfway through the flight; the page itself waits until the camera has arrived */
+  const turn = () => { D.body.classList.toggle('light', el.dataset.tone === 'light'); D.body.dataset.page = root(id); };
+  const land = () => { el.classList.add('on'); if (was && live) (el.querySelector('h1,h2') || el).setAttribute('tabindex', '-1'), (el.querySelector('h1,h2') || el).focus({ preventScroll: true }); };
+  cues = fly ? [[.45, turn], [.84, land]] : []; if (!fly) { turn(); clearTimeout(show.t); show.t = setTimeout(() => page === id && land(), 60); }
   D.body.classList.toggle('scrolling', el.classList.contains('scroll')); D.body.classList.toggle('sheet', !!j);
   $$('#nav a,#mlist a').forEach(a => a.getAttribute('href') === '#' + root(id) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   const nx = PAGES[PAGES.indexOf(id) + 1], N = $('#next'); N.href = '#' + (nx || 'home'); N.innerHTML = nx ? `Next <b>${esc(label(nx))}</b>` : 'Back to <b>dawn</b>';
@@ -138,14 +131,14 @@ const sound = (() => {
 $('#snd').onclick = () => sound.set(!sound.on); if (S.look?.sound === false) { $('#snd').style.visibility = 'hidden'; $('#enterS').remove(); $('#enterQ').textContent = 'Enter'; } sound.set(false);
 
 /* the loop */
-let last = 0, stop = false, sv = 0;
+let last = 0, stop = false;
 function tick(now) {
   const dt = Math.min(.1, (now - last) / 1000 || .016); last = now;
-  if (cur && cur.classList.contains('scroll')) { const a = cur.scrollTop; if (bendy() && Math.abs(tgt - a) > .5) { own = a + (tgt - a) * (1 - Math.pow(.0012, dt)); cur.scrollTop = own; sv = (cur.scrollTop - a) / Math.max(dt, .008) / 60; } else sv = 0; kick *= Math.pow(.02, dt); const v = Math.max(-90, Math.min(90, sv * 1.5 + kick)); if (gl) { World.vel = tick.v = (tick.v || 0) + (v - (tick.v || 0)) * .16; const p = Math.min(1, cur.scrollTop / 500); World.veil.target = page.startsWith('work-') ? 0 : (World.SPOTS[page]?.veil || 0) + p * .32; } } else if (gl) World.veil.target = 0;
+  if (cur && cur.classList.contains('scroll')) { const a = cur.scrollTop; if (bendy() && Math.abs(tgt - a) > .5) { own = a + (tgt - a) * (1 - Math.pow(.0012, dt)); cur.scrollTop = own; } if (gl) { const p = Math.min(1, cur.scrollTop / 500); World.veil.target = page.startsWith('work-') ? 0 : (World.SPOTS[page]?.veil || 0) + p * .32; } } else if (gl) World.veil.target = 0;
   D.body.classList.toggle('deep', !!cur && cur.classList.contains('scroll') && cur.scrollTop > 50);
   if (page === 'interests' || $('#interests').classList.contains('on')) drift(dt);
   rp.x += (rp.tx - rp.x) * .2; rp.y += (rp.ty - rp.y) * .2; ring.style.transform = `translate(${rp.x}px,${rp.y}px)`;
-  if (gl) World.frame(now, dt);
+  if (gl) { World.frame(now, dt); while (cues.length && World.trip >= cues[0][0]) cues.shift()[1](); }
 }
 const loop = n => { if (!stop) { tick(n); requestAnimationFrame(loop); } };
 let rz; addEventListener('resize', () => { if (gl) World.resize(); clearTimeout(rz); rz = setTimeout(field, 200); });
@@ -157,14 +150,12 @@ const prog = p => $('#gate').style.setProperty('--p', p);
 function ready() { prog(1); $('#gate').classList.add('ready'); if (S.look?.enterScreen === false) enter(false); else $('#gate').focus({ preventScroll: true }); }
 (async () => {
   prog(.12); field(); const want = [], put = [];
-  jobs.forEach((j, i) => { if (!j.art) { want.push({ kind: i }); put.push(s => { j.art = s; const c = $$('.card .pic')[i]; c.innerHTML = `<img src="${s}" alt="">`; }); } if (!j.gal.length) for (const t of [.45, 1]) { want.push({ kind: i, turn: t, w: 900, h: 619 }); put.push(s => j.gal.push(s)); } });
-  IT.forEach((t, i) => { if (!t.image) { want.push({ kind: i, one: 1, w: 420, h: 420 }); put.push(s => iart[i] = s); } });
+  IT.forEach((t, i) => { if (!t.image) { want.push({ kind: i, w: 420, h: 420 }); put.push(s => iart[i] = s); } });
   const start = location.hash.slice(1), at = PAGES.includes(root(start)) ? root(start) : 'home';
   try {
     if (!window.World || !D.createElement('canvas').getContext('webgl2')) throw Error('no 3D');
     const r = await World.init({ canvas: $('#world'), name: S.name, hue, calm, start: at, stills: want, covers: l => l.forEach((s, i) => put[i](s)), step: prog });
     gl = true; D.body.classList.add('gl'); D.body.classList.toggle('noname', !r.named); field();
-    if (bendy()) $$('.card').forEach((c, i) => { const im = c.querySelector('img'); if (im) planes[jobs[i].id] = World.plane(c.querySelector('.pic'), im.src); });
   } catch (e) { console.warn('Showing the flat version:', e); D.body.classList.add('noname'); }
   if (!window.__still) requestAnimationFrame(loop); ready();
 })();

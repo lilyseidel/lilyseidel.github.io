@@ -2,8 +2,11 @@
    YOUR SITE'S CONTENT. This is the only file you need to edit.
 
    • Change the words between the quotes. Keep the quotes and commas.
-   • Pictures: put files in an "images" folder beside this one and
-     write e.g.  image: "images/harbour.jpg"
+   • Graphics: put files in the "images" folder beside this one, then list
+     them in a folder under work, e.g.
+     { title: "Campaign posters", note: "Spring 2026", images: ["images/poster-1.png", "images/poster-2.png"] }
+     A folder with images: [] shows empty frames until you add some.
+   • Interests can have a picture too:  image: "images/harbour.jpg"
      Leave image: "" and the site paints a sculpture there instead.
    • Copy a { … }, block to add an item. Delete one to remove it.
    • Empty a whole list, like items: [], and that page leaves the menu.
@@ -20,57 +23,16 @@ window.SITE = {
     sound: true                      // soft, generated music (only plays if the visitor asks)
   },
 
-  sampleNote: "",                    // an optional line under the Work title
-
   work: {
     menu: "Work",
     title: "Selected work",
-    projects: [                      // each can also take  madeWith: "Tools you used"
-      {
-        title: "Georgia House of Representatives", type: "Government", year: "2026",
-        summary: "Legislative Intern for three House members in the 2026 session.",
-        role: "Legislative Intern, 2026 Legislative Session", where: "Atlanta, GA", dates: "January to May 2026",
-        story: [
-          "I supported legislative operations for Reps. Karen Lupton, Shea Roberts and Marvin Lim, with direct exposure to policymaking throughout the session.",
-          "I attended and documented committee meetings, then turned the key points of debate into clear, digestible summaries for multiple offices.",
-          "I developed and ran outreach, social media strategy and event coordination to expand public engagement.",
-          "I also organized and led the Leadership Training Program, coordinating student access to legislative proceedings and civic leadership training."
-        ],
-        image: "", gallery: [], link: ""
-      },
-      {
-        title: "Karen for Georgia", type: "Campaign", year: "2026",
-        summary: "Creative Director, making state policy easier to see and understand.",
-        role: "Creative Director", where: "Chamblee, GA", dates: "January 2026 to present",
-        story: [
-          "I translate complex state policy issues and fundraising operations into original, accessible graphic designs that strengthen constituent engagement and comprehension.",
-          "I convert Rep. Lupton's platform priorities into clean, recognizable social media designs.",
-          "I work directly with Rep. Lupton and the campaign chief of staff to optimize social media posting routines."
-        ],
-        image: "", gallery: [], link: ""
-      },
-      {
-        title: "Mary Frances Williams campaign", type: "Campaign", year: "2026",
-        summary: "Campaign Assistant, on doorsteps and online.",
-        role: "Campaign Assistant, Friends and Neighbors of Mary Frances Williams", where: "Marietta, GA", dates: "April to June 2026",
-        story: [
-          "I directed daily door-to-door canvassing and community outreach, personally distributing campaign literature to more than 500 residents and building relationships with diverse voter populations.",
-          "I managed setup, targeting and optimization of online advertising across Google search, websites and social media.",
-          "I turned legislative priorities and policy data into graphics that improved voter understanding of the campaign's priorities."
-        ],
-        image: "", gallery: [], link: ""
-      },
-      {
-        title: "Executive Governmental Committee", type: "Campus", year: "2026",
-        summary: "Secretary at Georgia Tech, organizing the speaker series.",
-        role: "Secretary", where: "Georgia Tech, Atlanta, GA", dates: "2026 to present",
-        story: [
-          "I organize and draft speaker series events, coordinating programming and logistics from planning to execution.",
-          "I manage committee documents and run-of-show materials, and serve as official timekeeper so meetings and programs stay on time and on agenda.",
-          "On the day, I help run events on site, supporting speakers, attendees and committee leadership."
-        ],
-        image: "", gallery: [], link: ""
-      }
+    folders: [                       // each folder opens its own page of graphics
+      { title: "Folder 1", note: "", images: [] },
+      { title: "Folder 2", note: "", images: [] },
+      { title: "Folder 3", note: "", images: [] },
+      { title: "Folder 4", note: "", images: [] },
+      { title: "Folder 5", note: "", images: [] },
+      { title: "Folder 6", note: "", images: [] }
     ]
   },
 
@@ -130,3 +92,48 @@ window.SITE = {
     ]
   }
 };
+
+/* Your earlier Work entries, kept safe here. Nothing on the site shows them at the moment. */
+window.SAVED_ROLES = [
+    {
+      title: "Georgia House of Representatives", type: "Government", year: "2026",
+      summary: "Legislative Intern for three House members in the 2026 session.",
+      role: "Legislative Intern, 2026 Legislative Session", where: "Atlanta, GA", dates: "January to May 2026",
+      story: [
+        "I supported legislative operations for Reps. Karen Lupton, Shea Roberts and Marvin Lim, with direct exposure to policymaking throughout the session.",
+        "I attended and documented committee meetings, then turned the key points of debate into clear, digestible summaries for multiple offices.",
+        "I developed and ran outreach, social media strategy and event coordination to expand public engagement.",
+        "I also organized and led the Leadership Training Program, coordinating student access to legislative proceedings and civic leadership training."
+      ],
+    },
+    {
+      title: "Karen for Georgia", type: "Campaign", year: "2026",
+      summary: "Creative Director, making state policy easier to see and understand.",
+      role: "Creative Director", where: "Chamblee, GA", dates: "January 2026 to present",
+      story: [
+        "I translate complex state policy issues and fundraising operations into original, accessible graphic designs that strengthen constituent engagement and comprehension.",
+        "I convert Rep. Lupton's platform priorities into clean, recognizable social media designs.",
+        "I work directly with Rep. Lupton and the campaign chief of staff to optimize social media posting routines."
+      ],
+    },
+    {
+      title: "Mary Frances Williams campaign", type: "Campaign", year: "2026",
+      summary: "Campaign Assistant, on doorsteps and online.",
+      role: "Campaign Assistant, Friends and Neighbors of Mary Frances Williams", where: "Marietta, GA", dates: "April to June 2026",
+      story: [
+        "I directed daily door-to-door canvassing and community outreach, personally distributing campaign literature to more than 500 residents and building relationships with diverse voter populations.",
+        "I managed setup, targeting and optimization of online advertising across Google search, websites and social media.",
+        "I turned legislative priorities and policy data into graphics that improved voter understanding of the campaign's priorities."
+      ],
+    },
+    {
+      title: "Executive Governmental Committee", type: "Campus", year: "2026",
+      summary: "Secretary at Georgia Tech, organizing the speaker series.",
+      role: "Secretary", where: "Georgia Tech, Atlanta, GA", dates: "2026 to present",
+      story: [
+        "I organize and draft speaker series events, coordinating programming and logistics from planning to execution.",
+        "I manage committee documents and run-of-show materials, and serve as official timekeeper so meetings and programs stay on time and on agenda.",
+        "On the day, I help run events on site, supporting speakers, attendees and committee leadership."
+      ],
+    }
+  ];
