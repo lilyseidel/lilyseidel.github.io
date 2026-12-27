@@ -81,7 +81,7 @@ function project(j) {
 let cues = [], page = '', live = false, gl = false, busy = 0; const root = p => p.startsWith('work-') ? 'work' : p;
 const bendy = () => gl && fine && !calm;
 function show(id, instant) {
-  if (id === page) return; const was = page, j = jobs.find(x => x.id === id); page = id; menu(false);
+  if (id === page) return; const was = page, j = jobs.find(x => x.id === id); page = id; menu(false); $('#ring').classList.remove('big');
   const el = $(j ? '#project' : '#' + id), wasProj = was.startsWith('work-'), same = root(was) === root(id) && was;
   $$('main section').forEach(s => { if (s !== el || wasProj) s.classList.remove('on'); s.inert = s !== el; });
   if (j) project(j);
