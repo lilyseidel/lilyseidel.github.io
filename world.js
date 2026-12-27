@@ -244,7 +244,7 @@ const FLOAT = .72;
 function layName() {
   if (!letters?.words) return; const F = window.LETTERS, tall = W / H < .95, vis = 2 * Math.tan(cam.fov * Math.PI / 360) * (17 - letters.z) * (W / H), gap = F.u * .2;
   const rows = tall && letters.words.length > 1 ? [letters.words.slice(0, Math.ceil(letters.words.length / 2)), letters.words.slice(Math.ceil(letters.words.length / 2))] : [letters.words];
-  const rw = rows.map(r => r.reduce((a, w) => a + w.w, 0) + gap * (r.length - 1)), s = Math.min(vis * (tall ? .84 : .62) / Math.max(...rw), (tall ? 1.7 : 2.6) / F.cap);
+  const rw = rows.map(r => r.reduce((a, w) => a + w.w, 0) + gap * (r.length - 1)), s = Math.min(vis * (tall ? .84 : .62) / Math.max(...rw), (tall ? 1.27 : 1.6) / F.cap);
   letters.s = s;
   rows.forEach((r, ri) => { let x = -rw[ri] / 2; const y = (rows.length - 1 - ri) * F.cap * 1.52 * s; for (const w of r) { for (const L of w.out) { L.wx = (x + L.x) * s; L.y = y; L.o.scale.setScalar(s); L.o.position.x = L.wx; } x += w.w + gap; } });
   letters.group.position.set(0, FLOAT + letters.tail * s, letters.z);
