@@ -96,7 +96,7 @@ main section.on{visibility:visible;transition:none}
 #home .say{font-size:17px;line-height:1.45;max-width:37ch;color:#cbc7be;text-wrap:pretty}body[data-page=home] #ring{display:none}
 #home #cta{flex:none;background:none;color:#efebe3;box-shadow:inset 0 0 0 1px #ffffff66;transition:background .4s,color .4s,opacity 1s var(--out),transform 1.2s var(--out)}#home #cta:hover{background:#efebe3;color:#0b0b0b}
 body[data-page=home] .foot{display:none}
-@media(max-width:620px){#home::before{height:300px;background:linear-gradient(#06060700,#060607d9 45%)}#home .txt{display:grid;justify-items:start;gap:18px}}
+@media(max-width:620px){#home::before{height:min(300px,32vh);background:linear-gradient(#06060700,#060607d9 45%)}#home .txt{display:grid;justify-items:start;gap:18px}}
 #bigname{font-family:var(--serif);line-height:1;letter-spacing:-.03em;display:none;position:absolute;left:0;right:0;bottom:19vh;text-align:center;font-size:clamp(44px,13vw,210px);font-family:var(--big);font-weight:400;color:#efebe3}.noname #bigname{display:block}#bigname .nm{margin:0 auto}
 .foot{position:fixed;z-index:20;inset:auto 0 0;display:flex;justify-content:flex-end;align-items:end;padding:0 var(--pad) 22px;pointer-events:none}.foot>*{pointer-events:auto}
 #snd{width:46px;height:46px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;display:grid;place-items:center;transition:background .4s}.deep #snd{background:color-mix(in srgb,var(--paper) 80%,transparent)}.menu-open #snd{color:var(--paper);background:none}
@@ -183,6 +183,6 @@ dl{display:grid;gap:14px;align-content:start}dt{font-size:15px;opacity:.7}dd{mar
 </main>
 <div class="foot"><a id="next"></a></div>
 <div id="ring" aria-hidden="true"></div>
-<script src="content.js?v=3"></script><script src="letters.js?v=3"></script><script src="world.js?v=3"></script><script src="site.js?v=3"></script>
+<script src="content.js?v=4"></script><script src="letters.js?v=4"></script><script src="world.js?v=4"></script><script src="site.js?v=4"></script>
 </body>
 </html>
