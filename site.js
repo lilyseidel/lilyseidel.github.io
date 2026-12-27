@@ -162,7 +162,7 @@ function ready() { prog(1); $('#gate').classList.add('ready'); if (S.look?.enter
   const start = location.hash.slice(1), at = PAGES.includes(root(start)) ? root(start) : 'home';
   try {
     if (!window.World || !D.createElement('canvas').getContext('webgl2')) throw Error('no 3D');
-    const r = await World.init({ canvas: $('#world'), name: S.name, statue: 'statue/athena', hue, calm, start: at, stills: want, covers: l => l.forEach((s, i) => put[i](s)), step: prog });
+    const r = await World.init({ canvas: $('#world'), name: S.name, hue, calm, start: at, stills: want, covers: l => l.forEach((s, i) => put[i](s)), step: prog });
     gl = true; D.body.classList.add('gl'); D.body.classList.toggle('noname', !r.named); field();
     if (bendy()) $$('.card').forEach((c, i) => { const im = c.querySelector('img'); if (im) planes[jobs[i].id] = World.plane(c.querySelector('.pic'), im.src); });
   } catch (e) { console.warn('Showing the flat version:', e); D.body.classList.add('noname'); }

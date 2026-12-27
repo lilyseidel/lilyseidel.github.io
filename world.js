@@ -2,13 +2,13 @@
    site.js tells it where to go; content.js decides the name and colours. */
 (() => {
 
-let T, R, cam, scene, athena, mist, flat, flatCam, post, rt, sun, hemi, lamp, water, sky, letters, gate, motes, moon;
+let T, R, cam, scene, mark, mist, flat, flatCam, post, rt, sun, hemi, lamp, water, sky, letters, gate, motes, moon;
 let W = 1, H = 1, dpr = 1, time = 0, calm = false, hue = 0;
 const U = { t: { value: 0 }, light: { value: null } };
 const mouse = { x: 0, y: 0, sx: 0, sy: 0, wx: 99, on: false }, planes = [], bob = [], spin = [];
-/* where Athena stands, how tall she is, and how much of her is under water */
-const STAND = { x: 0, z: -6.5, h: 15.5, sink: 5.6 };
-const FALL = { value: null }; // heights between which she goes from shade to full light
+/* the LS monogram: where it stands, the height of its foot above the water, and its size */
+const STAND = { x: 0, z: -6.5, y: 3.75, k: 1 };
+const FALL = { value: null }; // heights between which the stone goes from shade to full light
 const lerp = (a, b, k) => a + (b - a) * k, ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 let seed = 7; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
 /* turn a colour's hue but keep how light it looks (OKLab) */
@@ -22,7 +22,7 @@ const col = h => {
 
 /* camera spot, light and colour for every page */
 const SPOTS = {
-  home: { cam: [0, 1.75, 17], look: [0, 3.35, 0], at: [0, 0, 0], dir: [-10, 8, 6], dim: 1, fn: 18, ff: 70,
+  home: { cam: [0, 1.75, 17], look: [0, 3.35, 0], at: [0, 0, 0], dir: [9, 8, 8], dim: 1, fn: 18, ff: 70,
     top: '#060607', mid: '#0d0e0f', hor: '#27282a', water: '#050606', sun: '#fff3e0', si: 3.1, hemi: '#8d9499', ground: '#14130f', hi: .42, veil: 0, star: 0 },
   work: { cam: [0, 3, -50], look: [0, 3.6, -80], at: [0, 0, -72], dir: [10, 14, 9],
     top: '#a9d3dc', mid: '#d6e8e2', hor: '#f7f3dd', water: '#5f97a3', sun: '#fff4dc', si: 2.5, hemi: '#d8eef0', ground: '#d9c4a8', hi: 1.5, veil: .3, star: 0 },
@@ -103,9 +103,8 @@ function stalks() {
 
 function build() {
   const wall = plaster('#f2b594'), pale = plaster('#f7dccb'), chalk = plaster('#fff0e4');
-  /* home: Athena, goddess of wisdom and of the city, standing in dark water */
-  gate = new T.Group(); scene.add(gate);
-  if (athena) { athena.position.set(STAND.x, -STAND.sink, STAND.z); athena.scale.setScalar(STAND.h); athena.castShadow = athena.receiveShadow = true; gate.add(athena); }
+  /* home: the monogram on its pedestal, standing in dark water */
+  gate = new T.Group(); scene.add(gate); monogram();
   mist = [[-14, 46, 7, .5], [-6.5, 38, 5, .42], [-1.5, 32, 3.4, .32], [7, 24, 2.2, .2]].map(([z, w, h, k], i) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.t, k: { value: 0 }, c: { value: col('#9a9b9c') } },
     vertexShader: 'varying vec2 u;varying float x;void main(){u=uv;x=(modelMatrix*vec4(position,1.)).x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec2 u;varying float x;uniform float uT,k;uniform vec3 c;${NOISE}void main(){float n=fbm(vec2(x*.16+uT*${(.05 + i * .02).toFixed(3)}+${i * 7}.,u.y*2.2-uT*.03)),e=smoothstep(0.,.12,u.y)*pow(clamp(1.-u.y,0.,1.),1.7)*smoothstep(0.,.2,u.x)*smoothstep(1.,.8,u.x);gl_FragColor=vec4(c,smoothstep(.34,.86,n)*e*k);}` }));
@@ -160,22 +159,65 @@ function build() {
   motes.frustumCulled = false; scene.add(motes);
 }
 
-/* a museum scan of a marble statue: shape, fine surface detail and soft shade, about 850 KB in all */
-async function marble(url) {
-  const pic = src => new T.TextureLoader().loadAsync(src), [b, nm, ao] = await Promise.all([fetch(url + '.bin').then(r => { if (!r.ok) throw Error('no statue'); return r.arrayBuffer(); }), pic(url + '-surface.webp'), pic(url + '-shade.webp')]);
-  const [v, k] = new Uint32Array(b, 0, 2), g = new T.BufferGeometry(); let o = 8; const next = n => { const p = b.slice(o, o + n); o += n; return p; };
-  g.setAttribute('position', new T.BufferAttribute(new Float32Array(new Int16Array(next(v * 6))).map(n => n / 32767), 3)); g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(next(v * 4)), 2, true));
-  g.setIndex(new T.BufferAttribute(new Uint16Array(next(k * 2)), 1)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(new Int8Array(next(v * 3))).map(n => n / 127), 3)); nm.anisotropy = 8;
-  const m = new T.MeshStandardMaterial({ color: '#dedad1', roughness: .62, normalMap: nm, aoMap: ao, aoMapIntensity: 1 });
+/* marble: soft veins, fine tool marks, dark and wet where it meets the water */
+function stone(c = '#e6e2d9') {
+  const m = new T.MeshStandardMaterial({ color: c, roughness: .58 });
   m.onBeforeCompile = s => { s.uniforms.uT = U.t; s.uniforms.uL = U.light; s.uniforms.uF = FALL;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vOP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vOP=position;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 org;varying vec3 vWP;varying vec3 vOP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vOP=org;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vOP;uniform float uT;uniform vec3 uL;uniform vec2 uF;' + NOISE)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float vein=fbm(vOP.xy*7.+fbm(vOP.zy*9.)*2.2);diffuseColor.rgb*=.92+.12*vein;   // stone is never one flat colour
-        diffuseColor.rgb*=mix(.42,1.,smoothstep(.05,.9+.3*vn(vWP.xz*2.),vWP.y));                                                          // wet at the waterline`)
+        vec2 mq=vec2(vOP.x+vOP.z*.6,vOP.y-vOP.z*.35);float flow=fbm(mq*.55+vec2(fbm(mq*.8+3.)*2.6,0.)),vein=1.-smoothstep(0.,.035,abs(flow-.47));
+        diffuseColor.rgb*=.86+.2*fbm(mq*1.3+11.);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.60,.61,.64),vein*.55*fbm(mq*2.));
+        diffuseColor.rgb*=mix(.4,1.,smoothstep(.05,1.,vWP.y));`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {float hh=fbm(mq*2.1)*.014+vn(mq*vec2(17.,11.))*.0012;vec3 sx=dFdx(vViewPosition),sy=dFdy(vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);
+        normal=normalize(abs(dt)*normal+sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2));}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*uL*caustic(vec2(vWP.x+vWP.z,vWP.y)*1.1,uT*.7)*exp(-max(vWP.y,0.)*.6)*.16;')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif(!(dot(gl_FragColor.rgb,vec3(1.))<60.))gl_FragColor=vec4(diffuseColor.rgb*.3,1.);\ngl_FragColor.rgb*=mix(.1,1.,smoothstep(uF.x,uF.y,vWP.y));'); };   // the light falls off towards the water, so the name reads clearly
-  return new T.Mesh(g, m);
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif(!(dot(gl_FragColor.rgb,vec3(1.))<60.))gl_FragColor=vec4(diffuseColor.rgb*.3,1.);\ngl_FragColor.rgb*=mix(.1,1.,smoothstep(uF.x,uF.y,vWP.y));'); };
+  return m;
+}
+
+/* The LS monogram, cut like an inscription. L is a fluted column with its foot running out to the right; S is a chiselled
+   letter standing in the corner, its top passing behind the column and its tail in front. Built from separate blocks. */
+const S_LINE = [[.80, .56, .68, .86, .38, 1, .04, 1], [.04, 1, -.42, 1, -.80, .82, -.80, .50], [-.80, .50, -.80, .14, -.38, .07, .02, -.03], [.02, -.03, .44, -.13, .86, -.20, .86, -.53], [.86, -.53, .86, -.84, .46, -1, -.02, -1], [-.02, -1, -.42, -1, -.74, -.86, -.90, -.52]];
+function monogram() {
+  const m = stone(), dark = stone('#57544f'); mark = { g: new T.Group(), parts: [] }; gate.add(mark.g); let sd = 3; const rn = (a, b) => { sd = (sd * 16807) % 2147483647; return a + (b - a) * sd / 2147483647; };
+  /* one block: remembers where it belongs and where it drifts in from */
+  const add = (geo, order, fixed) => { geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(new T.Vector3()); geo.setAttribute('org', geo.attributes.position.clone()); geo.translate(-c.x, -c.y, -c.z);
+    const o = new T.Mesh(geo, fixed ? dark : m); o.castShadow = o.receiveShadow = true; o.position.copy(c); mark.g.add(o); if (fixed) return;
+    const a = Math.atan2(c.y - 3, c.x) + rn(-.5, .5), d = rn(2.2, 5); mark.parts.push({ o, c, order, off: new T.Vector3(Math.cos(a) * d, Math.sin(a) * d * .55 + rn(0, 1.6), rn(-2.5, 1.5)), rot: [rn(-.9, .9), rn(-1.2, 1.2), rn(-.8, .8)], near: 0 }); };
+  /* a smooth sheet from a grid of points; edges between sheets stay sharp */
+  const sheets = list => { const p = [], ix = []; for (const [nu, nv, f] of list) { const b = p.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) p.push(...f(i / nu, j / nv)); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const q = b + i * (nv + 1) + j; ix.push(q, q + nv + 1, q + 1, q + 1, q + nv + 1, q + nv + 2); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; };
+  const cutout = (pts, d, bev, z = 0) => { const s = new T.Shape(pts.map(p => new T.Vector2(...p))), g = new T.ExtrudeGeometry(s, { depth: d - 2 * bev, bevelEnabled: true, bevelSize: bev, bevelOffset: -bev, bevelThickness: bev, bevelSegments: 1 }); g.translate(0, 0, z - d / 2 + bev); return g; };
+  const box = (x, y, wd, h, d, bev = .05) => cutout([[x - wd / 2, y], [x + wd / 2, y], [x + wd / 2, y + h], [x - wd / 2, y + h]], d, bev);
+
+  /* L: base, five fluted drums, capital */
+  const X = -1.75, Y0 = 1.06, Y1 = 6.1, n = 5, R0 = .74, FL = 18;
+  const rad = y => { const k = (y - Y0) / (Y1 - Y0); return R0 * (1 - .15 * k - .05 * k * k); };
+  for (let i = 0; i < n; i++) { const a = Y0 + (Y1 - Y0) * i / n + .012, b = Y0 + (Y1 - Y0) * (i + 1) / n - .012, at = (y, th, k) => { const r = rad(y) * k; return [X + Math.sin(th) * r, y, Math.cos(th) * r]; };
+    const S = []; for (let f = 0; f < FL; f++) S.push([7, 8, (u, v) => { const y = v < .02 ? a : v > .98 ? b : a + (b - a) * v, e = v < .02 || v > .98 ? .975 : 1; return at(y, (f + u) / FL * Math.PI * 2, e * (1 - .115 * Math.sqrt(Math.max(0, 1 - Math.pow(2 * u - 1, 2))))); }]);
+    S.push([FL * 2, 1, (u, v) => at(b, u * Math.PI * 2, v * .97)]); S.push([FL * 2, 1, (u, v) => at(a, -u * Math.PI * 2, v * .97)]); add(sheets(S), 1 + i); }
+  const cap = new T.LatheGeometry([[0, 0], [.585, 0], [.6, .04], [.585, .08], [.64, .11], [.76, .22], [.82, .32], [.82, .46], [.78, .5], [0, .5]].map(p => new T.Vector2(...p)), 72); cap.translate(X, Y1 + .01, 0); add(cap, n + 1);
+  /* the foot of the L, in three blocks, ending in an upturned serif */
+  const fd = 1.8, fh = 1.04, FX = X - R0 - .06; add(cutout([[FX, 0], [-.62, 0], [-.62, fh], [FX, fh]], fd, .06), 0); add(cutout([[-.605, 0], [1.3, 0], [1.3, fh], [-.605, fh]], fd, .06), .3); add(cutout([[1.315, 0], [3.0, 0], [3.3, 2.05], [3.06, 2.05], [2.74, 1.42], [2.1, fh], [1.315, fh]], fd, .06), .6);
+
+  /* S: one stroke, thick in the spine and thin at top and bottom, with a ridge down its face */
+  const W2 = 1.62, H2 = 1.98, CX = .72, CY = 3.35, bez = (q, t) => { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t; return [a * q[0] + b * q[2] + c * q[4] + d * q[6], a * q[1] + b * q[3] + c * q[5] + d * q[7]]; };
+  const L = []; for (let i = 0; i <= 240; i++) { const t = i / 240 * 6, k = Math.min(5, t | 0), [x, y] = bez(S_LINE[k], t - k); L.push([CX + x * W2, CY + y * H2]); }
+  const run = [0]; for (let i = 1; i <= 240; i++) run.push(run[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); const len = run[240];
+  const spine = u => { const s = Math.max(0, Math.min(1, u)) * len; let i = 0; while (i < 239 && run[i + 1] < s) i++; const k = (s - run[i]) / (run[i + 1] - run[i]); return [lerp(L[i][0], L[i + 1][0], k), lerp(L[i][1], L[i + 1][1], k)]; };
+  const ring = (u, e = 1) => { const [x, y] = spine(u), a = spine(u - .006), b = spine(u + .006), dx = b[0] - a[0], dy = b[1] - a[1], q = Math.hypot(dx, dy), nx = -dy / q, ny = dx / q, end = Math.min(u, 1 - u), hw = (.17 + .27 * Math.pow(Math.sin(Math.PI * u), 6) + .1 * Math.exp(-Math.pow((u - .25) / .07, 2)) + .1 * Math.exp(-Math.pow((u - .75) / .07, 2)) + .24 * Math.exp(-end / .028)) * e, z = -.42 + .95 * u;
+    return [[-hw, -.42], [-hw, .12], [0, .12 + hw * .85], [hw, .12], [hw, -.42]].map(([p, d]) => [x + nx * p, y + ny * p, z + d]); };
+  const cuts = [0, .13, .27, .42, .58, .73, .87, 1];
+  for (let i = 0; i < 7; i++) { const a = cuts[i] + (i ? .0016 : 0), b = cuts[i + 1] - (i < 6 ? .0016 : 0), U2 = 22, at = u => ring(a + (b - a) * Math.min(1, Math.max(0, (u * U2 - 1) / (U2 - 2))), u < .5 / U2 || u > 1 - .5 / U2 ? .965 : 1), S = [];
+    const rows = Array.from({ length: U2 + 1 }, (_, k) => at(k / U2)); for (let f = 0; f < 5; f++) S.push([U2, 1, (u, v) => rows[Math.round(u * U2)][v ? (f + 1) % 5 : f]]);
+    for (const e of [0, 1]) { const c = rows[e * U2], o = [0, 1, 2].map(k => c.reduce((s, p) => s + p[k], 0) / 5); S.push([5, 1, (u, v) => v ? o : c[(e ? 5 - Math.round(u * 5) : Math.round(u * 5)) % 5]]); }
+    add(sheets(S), 2 + i * .75); }
+
+  /* pedestal and steps */
+  add(box(.38, -.3, 6.9, .28, 3.2, .07), 0, true); add(box(.38, -9, 6.3, 8.68, 2.9, .06), 0, true);
+  mark.steps = new T.Group(); gate.add(mark.steps); [[9.4, .95, 5.2], [11.6, .5, 7]].forEach(([wd, h, d]) => { const g = box(0, -1, wd, 1 + h, d, .05); g.setAttribute('org', g.attributes.position.clone()); const o = new T.Mesh(g, dark); o.receiveShadow = o.castShadow = true; mark.steps.add(o); }); mark.steps.position.set(STAND.x, 0, STAND.z);
 }
 
 /* the name, cut out as solid letters that float above the water */
@@ -202,7 +244,7 @@ const FLOAT = .72;
 function layName() {
   if (!letters?.words) return; const F = window.LETTERS, tall = W / H < .95, vis = 2 * Math.tan(cam.fov * Math.PI / 360) * (17 - letters.z) * (W / H), gap = F.u * .2;
   const rows = tall && letters.words.length > 1 ? [letters.words.slice(0, Math.ceil(letters.words.length / 2)), letters.words.slice(Math.ceil(letters.words.length / 2))] : [letters.words];
-  const rw = rows.map(r => r.reduce((a, w) => a + w.w, 0) + gap * (r.length - 1)), s = Math.min(vis * (tall ? .84 : .74) / Math.max(...rw), (tall ? 1.7 : 2.6) / F.cap);
+  const rw = rows.map(r => r.reduce((a, w) => a + w.w, 0) + gap * (r.length - 1)), s = Math.min(vis * (tall ? .84 : .62) / Math.max(...rw), (tall ? 1.7 : 2.6) / F.cap);
   letters.s = s;
   rows.forEach((r, ri) => { let x = -rw[ri] / 2; const y = (rows.length - 1 - ri) * F.cap * 1.52 * s; for (const w of r) { for (const L of w.out) { L.wx = (x + L.x) * s; L.y = y; L.o.scale.setScalar(s); L.o.position.x = L.wx; } x += w.w + gap; } });
   letters.group.position.set(0, FLOAT + letters.tail * s, letters.z);
@@ -217,7 +259,6 @@ async function init(o) {
   R = new T.WebGLRenderer({ canvas: o.canvas, antialias: false, powerPreference: 'high-performance' });
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.autoClear = false;
   U.light.value = new T.Color(); FALL.value = new T.Vector2(2.2, 6.2);
-  if (o.statue) try { athena = await marble(o.statue); } catch (e) { console.warn(e); } o.step(.6);
   const covers = await stills(o.stills || [], k => o.step(.6 + k * .25)); o.covers(covers);
   scene = new T.Scene(); scene.fog = new T.Fog('#fff', 20, 98);
   cam = new T.PerspectiveCamera(38, 1, .1, 400); cam.position.set(...SPOTS.home.cam);
@@ -274,13 +315,13 @@ function resize() {
   W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 1.75) * (resize.q || 1); R.setPixelRatio(dpr); R.setSize(W, H, false);
   const tall = W / H < .95; cam.aspect = W / H; cam.fov = tall ? 50 : 38; cam.updateProjectionMatrix(); rt.setSize(Math.round(W * dpr), Math.round(H * dpr));
   Object.assign(flatCam, { left: 0, right: W, top: 0, bottom: -H }); flatCam.updateProjectionMatrix(); post.material.uniforms.asp.value = W / H; motes.material.uniforms.s.value = dpr * H / 800;
-  if (athena) { const k = tall ? 1.06 : 1; athena.scale.setScalar(STAND.h * k); athena.position.y = -STAND.sink * k + (tall ? 2.6 : 0); FALL.value.set(tall ? 5 : 2.2, tall ? 9 : 6.2); } moon.visible = !tall; layName();
+  if (mark) { mark.g.scale.setScalar(tall ? .98 : STAND.k); mark.g.position.set(STAND.x - .38, tall ? 6.9 : STAND.y, STAND.z); FALL.value.set(tall ? 4.2 : 2.2, tall ? 7.2 : 4); } moon.visible = !tall; layName();
 }
 const spotCam = id => { const s = SPOTS[id], tall = W / H < .95, p = new T.Vector3(...s.cam), l = new T.Vector3(...s.look); if (tall) { if (id === 'contact') { p.x -= 3.6; l.x -= 3.6; l.y += 2.7; } if (id === 'abilities') l.z += 3; if (id === 'home') { l.y += .15; p.y += .2; } } return [p, l]; };
 function setMix(a, b, k) { for (const c of ['top', 'mid', 'hor', 'water', 'sun', 'hemi', 'ground']) cur[c].copy(a[c]).lerp(b[c], k); for (const n of ['si', 'hi', 'star', 'dim', 'fn', 'ff']) cur[n] = lerp(a[n], b[n], k); cur.at.set(...a.at).lerp(new T.Vector3(...b.at), k); cur.dir.set(...a.dir).lerp(new T.Vector3(...b.dir), k); }
 function jump(id) { to = id; from = id; trip = 1; const [p, l] = spotCam(id); cur.pos.copy(p); cur.look.copy(l); setMix(SPOTS[id], SPOTS[id], 1); if (id === 'home') rise(); }
 function rise() { letters?.list.forEach(L => { L.up = calm ? 1 : 0; L.d = L.i * .07 + .9; }); }
-let lightUp = 0; // the light on the statue comes up once, when you first arrive
+let lightUp = 0; // the light comes up and the monogram assembles once, when you first arrive
 function go(id, len = 2.6) {
   if (calm || id === to) { if (id !== to) jump(id); return; }
   const [p, l] = spotCam(id), a = cur.pos.clone(), mid = to === 'home' && id === 'work' || to === 'work' && id === 'home' ? new T.Vector3(STAND.x + 7.5, 4.2, STAND.z) : a.clone().add(p).multiplyScalar(.5).setY(7.5 + a.distanceTo(p) * .03);
@@ -325,9 +366,11 @@ function frame(t, dt) {
   U.light.value.copy(cur.sun).multiplyScalar(cur.si * .34); lamp.intensity = 60 * cur.star + Math.sin(time * 9) * .8;
   const wu = water.material.uniforms; water.position.x = cam.position.x; water.position.z = cam.position.z; wu.uT.value = time; wu.deep.value.copy(cur.water); wu.fogC.value.copy(scene.fog.color); wu.eye.value.copy(cam.position); motes.material.uniforms.c.value.copy(cam.position); motes.material.uniforms.k.value = 1 - cur.dim;
   if (!calm) { for (const [m, y, a, i, r] of bob) { if (a) m.position.y = y + Math.sin(time * .7 + i * 1.7) * a; if (r) m.rotation.z = Math.sin(time * .5 + i * .9) * r; } for (const [m, i] of spin) { m.rotation.y = Math.sin(time * .16 + i * .5) * .55; m.rotation.x = Math.cos(time * .13 + i * .7) * .16; } }
-  if (cur.dim > .01) { // the light comes up slowly, then rakes across the marble as the pointer moves; she turns a little to follow it
-    lightUp = calm ? 1 : Math.min(1, lightUp + dt / 4.5); sun.intensity *= lerp(1, .05 + .95 * ease(lightUp), cur.dim); sun.position.x += px * 13 * cur.dim; sun.position.y += py * 5 * cur.dim;
-    if (athena) athena.rotation.y = .12 + px * .1 + (calm ? 0 : Math.sin(time * .12) * .035);
+  if (cur.dim > .01) { // the light comes up, the blocks drift in and lock together, and the light then follows the pointer
+    lightUp = calm ? 1 : Math.min(1, lightUp + dt / 6); sun.intensity *= lerp(1, .12 + .88 * ease(Math.min(1, lightUp * 1.3)), cur.dim); sun.position.x += px * 13 * cur.dim; sun.position.y += py * 5 * cur.dim;
+    if (mark) { mark.g.rotation.y = px * .13 + (calm ? 0 : Math.sin(time * .12) * .03) - .1; const f = Math.tan(cam.fov * Math.PI / 360) * (17 - STAND.z), mx = mouse.sx * f * cam.aspect - mark.g.position.x, my = 3.7 + mouse.sy * f - mark.g.position.y, on = mouse.on && !calm && to === 'home' && lightUp >= 1;
+      for (const p of mark.parts) { const k = Math.max(0, Math.min(1, lightUp * 2.15 - p.order * .115 - .12)), q = Math.pow(1 - k, 3); p.near = lerp(p.near, on ? Math.exp(-(Math.pow(p.c.x - mx, 2) + Math.pow(p.c.y - my, 2)) / 1.6) : 0, .05); const a = q + p.near * .045;   // blocks loosen a little under the pointer
+        p.o.position.copy(p.c).addScaledVector(p.off, a); p.o.position.y += q * Math.sin(time * .8 + p.order) * .15; p.o.rotation.set(p.rot[0] * a, p.rot[1] * a, p.rot[2] * a); } }
   }
   gate.visible = cur.dim > .01; for (const m of mist) m.material.uniforms.k.value = m.userData.k * cur.dim;
   if (letters?.words) { const mx = to === 'home' && mouse.on ? mouse.sx * Math.tan(cam.fov * Math.PI / 360) * (17 - letters.z) * cam.aspect : 99, near = mouse.sy < .45 && mouse.sy > -.75;

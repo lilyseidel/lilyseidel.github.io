@@ -33,8 +33,9 @@ letters.js   letter shapes for the 3D name
 CREDITS
 three.js (MIT licence). Playfair, Host Grotesk and Instrument Sans (SIL Open Font License).
 
-Statue of Athena: scanned by the Three D Scans project (threedscans.com), free of copyright
-restrictions, and prepared for real-time use by Keijiro Takahashi (github.com/keijiro/ThreeDScans).
+The LS monogram on the home page is original. It is built from code in world.js (see "monogram"),
+and icon.svg is the flat version used in the browser tab. It does not change with the name in
+content.js.
 
 The name is drawn in PP Mori Regular by Pangram Pangram (pangrampangram.com). letters.js holds
 outlines of the letters in the name only. The font file is not in this folder and must not be
