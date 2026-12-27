@@ -31,4 +31,14 @@ world.js     the 3D lagoon
 letters.js   letter shapes for the 3D name
 
 CREDITS
-three.js (MIT licence). Playfair, Host Grotesk and Anybody (SIL Open Font License).
+three.js (MIT licence). Playfair, Host Grotesk and Instrument Sans (SIL Open Font License).
+
+Statue of Athena: scanned by the Three D Scans project (threedscans.com), free of copyright
+restrictions, and prepared for real-time use by Keijiro Takahashi (github.com/keijiro/ThreeDScans).
+
+The name is drawn in PP Mori Regular by Pangram Pangram (pangrampangram.com). letters.js holds
+outlines of the letters in the name only. The font file is not in this folder and must not be
+added to it: showing it on a website needs their Web licence. Small text on the home page uses
+Instrument Sans, a close open match. With a Web licence, add an @font-face rule for PP Mori in
+index.html and put it first in --big.
+If you change the name in content.js, new letters show in Instrument Sans until letters.js is redrawn.

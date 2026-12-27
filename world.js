@@ -2,11 +2,13 @@
    site.js tells it where to go; content.js decides the name and colours. */
 (() => {
 
-let T, R, cam, scene, ring, mist, chrome, flat, flatCam, post, rt, sun, hemi, lamp, water, sky, letters, gate, motes, moon;
+let T, R, cam, scene, athena, mist, flat, flatCam, post, rt, sun, hemi, lamp, water, sky, letters, gate, motes, moon;
 let W = 1, H = 1, dpr = 1, time = 0, calm = false, hue = 0;
 const U = { t: { value: 0 }, light: { value: null } };
 const mouse = { x: 0, y: 0, sx: 0, sy: 0, wx: 99, on: false }, planes = [], bob = [], spin = [];
-const RING = { r: 4.9, y: 3.75, z: -9 };
+/* where Athena stands, how tall she is, and how much of her is under water */
+const STAND = { x: 0, z: -6.5, h: 15.5, sink: 5.6 };
+const FALL = { value: null }; // heights between which she goes from shade to full light
 const lerp = (a, b, k) => a + (b - a) * k, ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 let seed = 7; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
 /* turn a colour's hue but keep how light it looks (OKLab) */
@@ -20,8 +22,8 @@ const col = h => {
 
 /* camera spot, light and colour for every page */
 const SPOTS = {
-  home: { cam: [0, 1.75, 17], look: [0, 3.35, 0], at: [0, 0, 0], dir: [-7, 8, -10], dim: 1, fn: 16, ff: 58,
-    top: '#040506', mid: '#0b0e11', hor: '#262e35', water: '#040607', sun: '#dfe8ee', si: 1.9, hemi: '#8b9aa5', ground: '#0d1114', hi: .55, veil: 0, star: 0 },
+  home: { cam: [0, 1.75, 17], look: [0, 3.35, 0], at: [0, 0, 0], dir: [-10, 8, 6], dim: 1, fn: 18, ff: 70,
+    top: '#060607', mid: '#0d0e0f', hor: '#27282a', water: '#050606', sun: '#fff3e0', si: 3.1, hemi: '#8d9499', ground: '#14130f', hi: .42, veil: 0, star: 0 },
   work: { cam: [0, 3, -50], look: [0, 3.6, -80], at: [0, 0, -72], dir: [10, 14, 9],
     top: '#a9d3dc', mid: '#d6e8e2', hor: '#f7f3dd', water: '#5f97a3', sun: '#fff4dc', si: 2.5, hemi: '#d8eef0', ground: '#d9c4a8', hi: 1.5, veil: .3, star: 0 },
   now: { cam: [85, 2.6, -62], look: [85, 4.2, -88], at: [85, 0, -84], dir: [-8, 16, 10],
@@ -101,16 +103,10 @@ function stalks() {
 
 function build() {
   const wall = plaster('#f2b594'), pale = plaster('#f7dccb'), chalk = plaster('#fff0e4');
-  /* home: one ring of light standing in dark water, with mist drifting past it. The way to Work goes through it. */
+  /* home: Athena, goddess of wisdom and of the city, standing in dark water */
   gate = new T.Group(); scene.add(gate);
-  ring = new T.Mesh(new T.TorusGeometry(RING.r, .05, 16, 260), new T.ShaderMaterial({ uniforms: { uT: U.t, on: { value: 0 }, near: { value: 0 } },
-    vertexShader: 'varying float a;void main(){a=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying float a;uniform float uT,on,near;void main(){
-      float lit=step(abs(fract(a+.25)-.5),on*.5);if(lit<.5)discard;                                  // drawn from the water upwards
-      float run=pow(fract(a-uT*.055),7.)+pow(fract(a+.5-uT*.055),7.);              // two sparks chase each other round it
-      gl_FragColor=vec4(vec3(.80,.90,1.)*(.62+near*.5+run*3.4)*lit,lit);}`, transparent: true }));
-  ring.position.set(0, RING.y, RING.z); gate.add(ring);
-  mist = [[-14, 46, 7, .5], [-6.5, 38, 5, .42], [-1.5, 32, 3.4, .32], [7, 24, 2.2, .2]].map(([z, w, h, k], i) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.t, k: { value: 0 }, c: { value: col('#8fa0ac') } },
+  if (athena) { athena.position.set(STAND.x, -STAND.sink, STAND.z); athena.scale.setScalar(STAND.h); athena.castShadow = athena.receiveShadow = true; gate.add(athena); }
+  mist = [[-14, 46, 7, .5], [-6.5, 38, 5, .42], [-1.5, 32, 3.4, .32], [7, 24, 2.2, .2]].map(([z, w, h, k], i) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.t, k: { value: 0 }, c: { value: col('#9a9b9c') } },
     vertexShader: 'varying vec2 u;varying float x;void main(){u=uv;x=(modelMatrix*vec4(position,1.)).x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec2 u;varying float x;uniform float uT,k;uniform vec3 c;${NOISE}void main(){float n=fbm(vec2(x*.16+uT*${(.05 + i * .02).toFixed(3)}+${i * 7}.,u.y*2.2-uT*.03)),e=smoothstep(0.,.12,u.y)*pow(clamp(1.-u.y,0.,1.),1.7)*smoothstep(0.,.2,u.x)*smoothstep(1.,.8,u.x);gl_FragColor=vec4(c,smoothstep(.34,.86,n)*e*k);}` }));
     m.position.set(0, h / 2 - .12, z); m.userData.k = k; m.renderOrder = 2 + i; gate.add(m); return m; });
@@ -158,25 +154,28 @@ function build() {
   stalks();
   /* drifting motes */
   const n = 170, p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = Math.random();
-  motes = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(p, 3)), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.t, c: { value: new T.Vector3() }, s: { value: 1 } },
+  motes = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(p, 3)), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.t, c: { value: new T.Vector3() }, s: { value: 1 }, k: { value: 1 } },
     vertexShader: 'uniform float uT,s;uniform vec3 c;varying float a;void main(){vec3 d=vec3(26.,9.,26.),p=position*d+vec3(sin(uT*.2+position.y*20.),uT*.12,cos(uT*.17+position.x*20.));p=mod(p-c,d)-d*.5+c;p.y=mod(position.y*9.+uT*.1,9.);vec4 v=viewMatrix*vec4(p,1.);a=smoothstep(1.,4.,-v.z)*smoothstep(0.,1.,p.y)*smoothstep(9.,7.,p.y);gl_PointSize=s*(.6+position.x)*28./-v.z;gl_Position=projectionMatrix*v;}',
-    fragmentShader: 'varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(1.,.95,.86,smoothstep(.5,.1,d)*a*.55);}' }));
+    fragmentShader: 'varying float a;uniform float k;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(1.,.95,.86,smoothstep(.5,.1,d)*a*.55*k);}' }));
   motes.frustumCulled = false; scene.add(motes);
 }
 
-/* satin metal for the name. A band of light crosses it, and follows the pointer */
-function metal() {
-  const s = new T.Scene(), panel = (w, h, x, y, z, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(.86, .94, 1).multiplyScalar(k), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
-  s.background = new T.Color('#0a0d10'); panel(22, 9, 0, 5.5, 9, 1.7); panel(22, 5, 0, -2.5, 9, .75); panel(2, 12, -9, 2, 1, 5); panel(2, 12, 9, 2, 1, 5); panel(18, 6, 0, 3, -9, 1.6);
-  const p = new T.PMREMGenerator(R), env = p.fromScene(s, .035).texture; p.dispose();
-  const m = new T.MeshStandardMaterial({ color: '#e4ebef', metalness: .88, roughness: .27, envMap: env, envMapIntensity: 1 });
-  m.userData.x = { value: -20 };
-  m.onBeforeCompile = q => { q.uniforms.uX = m.userData.x;
-    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
-    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;uniform float uX;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat bx=vWP.x-uX+vWP.y*.35;totalEmissiveRadiance+=vec3(.72,.86,1.)*(exp(-bx*bx*.55)*.42+exp(-bx*bx*9.)*.5);totalEmissiveRadiance*=smoothstep(-.6,1.2,vWP.y);')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif(!(dot(gl_FragColor.rgb,vec3(1.))<60.))gl_FragColor=vec4(diffuseColor.rgb*.4,1.);'); };
-  return m;
+/* a museum scan of a marble statue: shape, fine surface detail and soft shade, about 850 KB in all */
+async function marble(url) {
+  const pic = src => new T.TextureLoader().loadAsync(src), [b, nm, ao] = await Promise.all([fetch(url + '.bin').then(r => { if (!r.ok) throw Error('no statue'); return r.arrayBuffer(); }), pic(url + '-surface.webp'), pic(url + '-shade.webp')]);
+  const [v, k] = new Uint32Array(b, 0, 2), g = new T.BufferGeometry(); let o = 8; const next = n => { const p = b.slice(o, o + n); o += n; return p; };
+  g.setAttribute('position', new T.BufferAttribute(new Float32Array(new Int16Array(next(v * 6))).map(n => n / 32767), 3)); g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(next(v * 4)), 2, true));
+  g.setIndex(new T.BufferAttribute(new Uint16Array(next(k * 2)), 1)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(new Int8Array(next(v * 3))).map(n => n / 127), 3)); nm.anisotropy = 8;
+  const m = new T.MeshStandardMaterial({ color: '#dedad1', roughness: .62, normalMap: nm, aoMap: ao, aoMapIntensity: 1 });
+  m.onBeforeCompile = s => { s.uniforms.uT = U.t; s.uniforms.uL = U.light; s.uniforms.uF = FALL;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vOP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vOP=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vOP;uniform float uT;uniform vec3 uL;uniform vec2 uF;' + NOISE)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float vein=fbm(vOP.xy*7.+fbm(vOP.zy*9.)*2.2);diffuseColor.rgb*=.92+.12*vein;   // stone is never one flat colour
+        diffuseColor.rgb*=mix(.42,1.,smoothstep(.05,.9+.3*vn(vWP.xz*2.),vWP.y));                                                          // wet at the waterline`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*uL*caustic(vec2(vWP.x+vWP.z,vWP.y)*1.1,uT*.7)*exp(-max(vWP.y,0.)*.6)*.16;')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif(!(dot(gl_FragColor.rgb,vec3(1.))<60.))gl_FragColor=vec4(diffuseColor.rgb*.3,1.);\ngl_FragColor.rgb*=mix(.1,1.,smoothstep(uF.x,uF.y,vWP.y));'); };   // the light falls off towards the water, so the name reads clearly
+  return new T.Mesh(g, m);
 }
 
 /* the name, cut out as solid letters that float above the water */
@@ -189,11 +188,11 @@ function shapesOf(d) {
 function makeName(name) {
   const F = window.LETTERS; letters = { group: new T.Group(), list: [], rows: [], z: 3 }; scene.add(letters.group);
   if (!F || [...name].some(c => !F.g[c.normalize('NFC')] && c !== ' ')) return false;
-  const m = chrome = metal(), Q = F.u / 1240, words = name.trim().split(/\s+/);
+  const m = new T.MeshStandardMaterial({ color: '#f4f0e8', roughness: .9, emissive: '#f4f0e8', emissiveIntensity: .42 }), Q = F.u / 1240, words = name.trim().split(/\s+/);
   letters.words = words.map(w => { let x = 0; const out = [], cs = [...w];
-    cs.forEach((c, i) => { const [adv, d] = F.g[c], g = new T.ExtrudeGeometry(shapesOf(d), { depth: 120 * Q, bevelEnabled: true, bevelSize: 5 * Q, bevelThickness: 9 * Q, bevelSegments: 3, curveSegments: 10 });
-      g.translate(-adv / 2, 0, -60 * Q); const N = g.attributes.normal.array; for (let k = 0; k < N.length; k += 3) if (!(Math.hypot(N[k], N[k + 1], N[k + 2]) > .1)) { N[k] = N[k + 1] = 0; N[k + 2] = 1; } const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true; const h = new T.Group(); h.add(o); letters.group.add(h);
-      const L = { o: h, x: x + adv / 2, i: letters.list.length, up: 0, dip: 0 }; out.push(L); letters.list.push(L); x += adv + (F.k[c + cs[i + 1]] || 0) + 22 * Q; });
+    cs.forEach((c, i) => { const [adv, d] = F.g[c], g = new T.ExtrudeGeometry(shapesOf(d), { depth: 44 * Q, bevelEnabled: true, bevelSize: 2 * Q, bevelThickness: 4 * Q, bevelSegments: 3, curveSegments: 10 });
+      g.translate(-adv / 2, 0, -22 * Q); const N = g.attributes.normal.array; for (let k = 0; k < N.length; k += 3) if (!(Math.hypot(N[k], N[k + 1], N[k + 2]) > .1)) { N[k] = N[k + 1] = 0; N[k + 2] = 1; } const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true; const h = new T.Group(); h.add(o); letters.group.add(h);
+      const L = { o: h, x: x + adv / 2, i: letters.list.length, up: 0, dip: 0 }; out.push(L); letters.list.push(L); x += adv + (F.k[c + cs[i + 1]] || 0); });
     return { out, w: x }; });
   /* letters with tails (y, g, p) lift the name so the tail clears the water */
   const low = Math.min(...letters.list.map(L => { const g = L.o.children[0].geometry; g.computeBoundingBox(); return g.boundingBox.min.y; })); letters.tail = low < -60 * Q ? -low + 12 * Q : 0;
@@ -207,6 +206,7 @@ function layName() {
   letters.s = s;
   rows.forEach((r, ri) => { let x = -rw[ri] / 2; const y = (rows.length - 1 - ri) * F.cap * 1.52 * s; for (const w of r) { for (const L of w.out) { L.wx = (x + L.x) * s; L.y = y; L.o.scale.setScalar(s); L.o.position.x = L.wx; } x += w.w + gap; } });
   letters.group.position.set(0, FLOAT + letters.tail * s, letters.z);
+  { const [p, l] = spotCam('home'); letters.group.rotation.x = Math.atan2(l.y - p.y, p.z - l.z); } // face the lens squarely, so upright strokes stay upright
   letters.top = FLOAT + rows.length * F.cap * 1.52 * s;
 }
 
@@ -216,8 +216,9 @@ async function init(o) {
   const { Reflector } = await import('three/addons/objects/Reflector.js'); o.step(.5);
   R = new T.WebGLRenderer({ canvas: o.canvas, antialias: false, powerPreference: 'high-performance' });
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.autoClear = false;
-  U.light.value = new T.Color();
-  const covers = await stills(o.stills || [], k => o.step(.5 + k * .3)); o.covers(covers);
+  U.light.value = new T.Color(); FALL.value = new T.Vector2(2.2, 6.2);
+  if (o.statue) try { athena = await marble(o.statue); } catch (e) { console.warn(e); } o.step(.6);
+  const covers = await stills(o.stills || [], k => o.step(.6 + k * .25)); o.covers(covers);
   scene = new T.Scene(); scene.fog = new T.Fog('#fff', 20, 98);
   cam = new T.PerspectiveCamera(38, 1, .1, 400); cam.position.set(...SPOTS.home.cam);
   hemi = new T.HemisphereLight('#fff', '#fff', 1); sun = new T.DirectionalLight('#fff', 2); sun.castShadow = true;
@@ -252,9 +253,9 @@ async function init(o) {
       vec3 px(vec2 p){return texture2D(t,p).rgb;}
       void main(){vec2 c=u-.5,p=u;float d=length(c*vec2(asp,1.));
       if(warp>.001){float a=fbm(vec2(u.x*3.*asp,u.y*4.-uT*1.4)),b=fbm(vec2(u.y*5.,u.x*4.*asp+uT));p+=(vec2(a,b)-.47)*warp*.17;p=(p-.5)*(1.-warp*.12)+.5;}
-      vec2 ca=c*dot(c,c)*(.011+warp*.05);vec3 o=vec3(px(p+ca).r,px(p).g,px(p-ca).b);
+      vec2 ca=c*dot(c,c)*(.011*(1.-dim)+warp*.05);vec3 o=vec3(px(p+ca).r,px(p).g,px(p-ca).b);
       vec3 g=vec3(0.);for(int i=0;i<6;i++){float an=float(i)*1.047;g+=textureLod(t,p+vec2(cos(an)/asp,sin(an))*.022,4.6).rgb;}g/=6.;
-      o=mix(o,max(o,g),.36)+g*g*.045;o=mix(o,g,smoothstep(.55,1.15,d)*.4+warp*.25);
+      o=mix(o,max(o,g),.36-.31*dim)+g*g*.045*(1.-dim);o=mix(o,g,smoothstep(.55,1.15,d)*.4+warp*.25);
       o*=1.-smoothstep(.45,1.25,d)*.24;o=mix(o,vc,veil);o=mix(o,pc,paper);
       o=mix(o,1.-exp(-o*1.35),smoothstep(.72,1.5,max(o.r,max(o.g,o.b))));
       o=mix(o*12.92,1.055*pow(max(o,1e-5),vec3(.41667))-.055,step(.0031308,o));
@@ -273,16 +274,16 @@ function resize() {
   W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 1.75) * (resize.q || 1); R.setPixelRatio(dpr); R.setSize(W, H, false);
   const tall = W / H < .95; cam.aspect = W / H; cam.fov = tall ? 50 : 38; cam.updateProjectionMatrix(); rt.setSize(Math.round(W * dpr), Math.round(H * dpr));
   Object.assign(flatCam, { left: 0, right: W, top: 0, bottom: -H }); flatCam.updateProjectionMatrix(); post.material.uniforms.asp.value = W / H; motes.material.uniforms.s.value = dpr * H / 800;
-  ring.scale.setScalar(tall ? .74 : 1); ring.position.y = tall ? 4.6 : RING.y; moon.visible = !tall; layName();
+  if (athena) { const k = tall ? 1.06 : 1; athena.scale.setScalar(STAND.h * k); athena.position.y = -STAND.sink * k + (tall ? 2.6 : 0); FALL.value.set(tall ? 5 : 2.2, tall ? 9 : 6.2); } moon.visible = !tall; layName();
 }
 const spotCam = id => { const s = SPOTS[id], tall = W / H < .95, p = new T.Vector3(...s.cam), l = new T.Vector3(...s.look); if (tall) { if (id === 'contact') { p.x -= 3.6; l.x -= 3.6; l.y += 2.7; } if (id === 'abilities') l.z += 3; if (id === 'home') { l.y += .15; p.y += .2; } } return [p, l]; };
 function setMix(a, b, k) { for (const c of ['top', 'mid', 'hor', 'water', 'sun', 'hemi', 'ground']) cur[c].copy(a[c]).lerp(b[c], k); for (const n of ['si', 'hi', 'star', 'dim', 'fn', 'ff']) cur[n] = lerp(a[n], b[n], k); cur.at.set(...a.at).lerp(new T.Vector3(...b.at), k); cur.dir.set(...a.dir).lerp(new T.Vector3(...b.dir), k); }
 function jump(id) { to = id; from = id; trip = 1; const [p, l] = spotCam(id); cur.pos.copy(p); cur.look.copy(l); setMix(SPOTS[id], SPOTS[id], 1); if (id === 'home') rise(); }
-function rise() { letters?.list.forEach(L => { L.up = calm ? 1 : 0; L.d = L.i * .085 + .5; }); lightUp = calm ? 1 : 0; }
-let lightUp = 0, sweep = -12;
+function rise() { letters?.list.forEach(L => { L.up = calm ? 1 : 0; L.d = L.i * .07 + .9; }); }
+let lightUp = 0; // the light on the statue comes up once, when you first arrive
 function go(id, len = 2.6) {
   if (calm || id === to) { if (id !== to) jump(id); return; }
-  const [p, l] = spotCam(id), a = cur.pos.clone(), mid = to === 'home' && id === 'work' || to === 'work' && id === 'home' ? new T.Vector3(0, RING.y + .3, RING.z) : a.clone().add(p).multiplyScalar(.5).setY(7.5 + a.distanceTo(p) * .03);
+  const [p, l] = spotCam(id), a = cur.pos.clone(), mid = to === 'home' && id === 'work' || to === 'work' && id === 'home' ? new T.Vector3(STAND.x + 7.5, 4.2, STAND.z) : a.clone().add(p).multiplyScalar(.5).setY(7.5 + a.distanceTo(p) * .03);
   path = { c: new T.CatmullRomCurve3([a, mid, p]), l0: cur.look.clone(), l1: l, a: { ...Object.fromEntries(['top', 'mid', 'hor', 'water', 'sun', 'hemi', 'ground'].map(c => [c, cur[c].clone()])), si: cur.si, hi: cur.hi, star: cur.star, dim: cur.dim, fn: cur.fn, ff: cur.ff, at: cur.at.toArray(), dir: cur.dir.toArray() } };
   from = to; to = id; trip = 0; tripLen = len; if (id === 'home') setTimeout(rise, len * 620);
 }
@@ -322,19 +323,17 @@ function frame(t, dt) {
   sky.position.copy(cam.position); const su = sky.material.uniforms; su.top.value.copy(cur.top); su.mid.value.copy(cur.mid); su.hor.value.copy(cur.hor); su.star.value = cur.star; su.dim.value = cur.dim;
   scene.fog.color.copy(cur.hor).lerp(cur.mid, .25); scene.fog.near = cur.fn; scene.fog.far = cur.ff; hemi.color.copy(cur.hemi); hemi.groundColor.copy(cur.ground); hemi.intensity = cur.hi; sun.color.copy(cur.sun); sun.intensity = cur.si; sun.target.position.copy(cur.at); sun.position.copy(cur.at).addScaledVector(cur.dir, 2.2);
   U.light.value.copy(cur.sun).multiplyScalar(cur.si * .34); lamp.intensity = 60 * cur.star + Math.sin(time * 9) * .8;
-  const wu = water.material.uniforms; water.position.x = cam.position.x; water.position.z = cam.position.z; wu.uT.value = time; wu.deep.value.copy(cur.water); wu.fogC.value.copy(scene.fog.color); wu.eye.value.copy(cam.position); motes.material.uniforms.c.value.copy(cam.position);
+  const wu = water.material.uniforms; water.position.x = cam.position.x; water.position.z = cam.position.z; wu.uT.value = time; wu.deep.value.copy(cur.water); wu.fogC.value.copy(scene.fog.color); wu.eye.value.copy(cam.position); motes.material.uniforms.c.value.copy(cam.position); motes.material.uniforms.k.value = 1 - cur.dim;
   if (!calm) { for (const [m, y, a, i, r] of bob) { if (a) m.position.y = y + Math.sin(time * .7 + i * 1.7) * a; if (r) m.rotation.z = Math.sin(time * .5 + i * .9) * r; } for (const [m, i] of spin) { m.rotation.y = Math.sin(time * .16 + i * .5) * .55; m.rotation.x = Math.cos(time * .13 + i * .7) * .16; } }
-  if (cur.dim > .01) { // the ring wakes, leans with the pointer and brightens when you come near
-    lightUp = Math.min(1, lightUp + dt / 2.4); const ru = ring.material.uniforms; ru.on.value = 1 - Math.pow(1 - lightUp, 3); const rx = mouse.sx * 9.2 * cam.aspect / 1.7, ry = 3.4 + mouse.sy * 8;
-    ru.near.value = lerp(ru.near.value, mouse.on && !calm ? Math.exp(-Math.pow((Math.hypot(rx - ring.position.x, ry - ring.position.y) - RING.r * ring.scale.x) / 1.5, 2)) : 0, .08);
-    ring.rotation.y = calm ? 0 : Math.sin(time * .23) * .16 + px * .26; ring.rotation.x = calm ? 0 : -py * .1;
-    if (chrome) { const wide = 9, auto = (time * 2.6) % 30 - 12; sweep = lerp(sweep, mouse.on && !calm && to === 'home' ? mouse.sx * wide : auto, mouse.on ? .09 : 1); chrome.userData.x.value = calm ? 2 : sweep; chrome.envMapIntensity = .85 + .25 * lightUp; }
+  if (cur.dim > .01) { // the light comes up slowly, then rakes across the marble as the pointer moves; she turns a little to follow it
+    lightUp = calm ? 1 : Math.min(1, lightUp + dt / 4.5); sun.intensity *= lerp(1, .05 + .95 * ease(lightUp), cur.dim); sun.position.x += px * 13 * cur.dim; sun.position.y += py * 5 * cur.dim;
+    if (athena) athena.rotation.y = .12 + px * .1 + (calm ? 0 : Math.sin(time * .12) * .035);
   }
   gate.visible = cur.dim > .01; for (const m of mist) m.material.uniforms.k.value = m.userData.k * cur.dim;
   if (letters?.words) { const mx = to === 'home' && mouse.on ? mouse.sx * Math.tan(cam.fov * Math.PI / 360) * (17 - letters.z) * cam.aspect : 99, near = mouse.sy < .45 && mouse.sy > -.75;
-    for (const L of letters.list) { if (L.up < 1) { L.d -= dt; if (L.d < 0) { if (L.up === 0 && !calm) ripple(L.wx, letters.z + .6); L.up = Math.min(1, L.up + dt / 1.5); } }
+    for (const L of letters.list) { if (L.up < 1) { L.d -= dt; if (L.d < 0) { if (L.up === 0 && !calm) ripple(L.wx, letters.z + .6); L.up = Math.min(1, L.up + dt / 2.2); } }
       const g = near ? Math.exp(-Math.pow((L.wx - mx) / 1.1, 2)) : 0; L.dip = lerp(L.dip, g, .07); const u = 1 - Math.pow(1 - L.up, 4);
-      L.o.position.y = L.y - (1 - u) * (letters.top + 1 + letters.tail * letters.s) + L.dip * .5 + Math.sin(time * .75 - L.i * .55) * .055; L.o.rotation.y = (1 - u) * -1.5 + px * .16 + Math.sin(time * .5 - L.i * .4) * .035; L.o.rotation.x = L.dip * -.3; L.o.position.z = L.dip * .5; } }
+      L.o.position.y = L.y - (1 - u) * (letters.top + 1 + letters.tail * letters.s) + L.dip * .16 + Math.sin(time * .5 - L.i * .16) * .03; } }
   veil.v = lerp(veil.v, veil.target, e); veil.paper = lerp(veil.paper, veil.paperT, 1 - Math.pow(.002, dt)); if (calm) { veil.v = veil.target; veil.paper = veil.paperT; }
   const pu = post.material.uniforms; pu.warp.value = warp; pu.dim.value = cur.dim; pu.veil.value = veil.v; pu.vc.value.copy(scene.fog.color); pu.paper.value = veil.paper; pu.pc.value.copy(veil.paperCol);
   if (veil.paper < .995) { R.setRenderTarget(rt); R.clear(); R.render(scene, cam); } R.setRenderTarget(null); R.clear(); R.render(post, flatCam);

@@ -18,6 +18,9 @@ if (hue) for (const v of ['ink', 'paper', 'blue', 'coral', 'butter', 'sky']) { c
 
 D.title = S.name + (S.role ? ', ' + S.role : '');
 $$('[data-t]').forEach(e => e.textContent = get(e.dataset.t) || '');
+/* the name, drawn from its own outlines, wherever it stands alone */
+{ const F = window.LETTERS, cs = [...S.name]; if (F && cs.every(c => c === ' ' || F.g[c])) { let x = 0; const d = cs.map((c, i) => { if (c === ' ') { x += F.u * .24; return ''; } const g = `<path transform="translate(${x})" d="${F.g[c][1]}"/>`; x += F.g[c][0] + (F.k[c + cs[i + 1]] || 0); return g; }).join('');
+  $$('[data-drawn]').forEach(e => { e.setAttribute('aria-label', S.name); e.innerHTML = `<svg class="nm" aria-hidden="true" viewBox="0 ${-F.u * .76} ${x} ${F.u * .98}"><g transform="scale(1 -1)">${d}</g></svg>`; }); } }
 const split = (e, t) => { let i = 0; e.setAttribute('aria-label', t); e.innerHTML = t.split(' ').map(w => `<span class="w" aria-hidden="true">${[...w].map(c => `<span class="c" style="--i:${i++}">${esc(c)}</span>`).join('')}</span>`).join(' '); };
 $$('[data-s]').forEach(e => split(e, get(e.dataset.s) || ''));
 
@@ -31,15 +34,6 @@ $$('#mlist a').forEach(a => ['pointerenter', 'focus'].forEach(e => a.addEventLis
 const menu = on => { D.body.classList.toggle('menu-open', on); $('#menu').inert = !on; $('#burger').setAttribute('aria-expanded', on); $('#burger').setAttribute('aria-label', on ? 'Close menu' : 'Open menu'); $('main').inert = on; if (on) dial(root(page)); };
 $('#burger').onclick = () => menu(!D.body.classList.contains('menu-open'));
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (D.body.classList.contains('menu-open')) { menu(false); $('#burger').focus(); } else if (page.startsWith('work-')) location.hash = 'work'; } });
-
-/* the line on the home page resolves out of moving letters */
-const GLY = 'abcdefghijklmnopqrstuvwxyz/|_-+=';
-function decode(e, t) {
-  cancelAnimationFrame(decode.r); if (calm) { e.textContent = t; return; } const t0 = performance.now() + 900, C = [...t];
-  const run = now => { const n = (now - t0) / 17, k = Math.max(0, Math.floor(n)); if (k >= C.length + 9) { e.textContent = t; return; }
-    e.innerHTML = C.map((c, i) => i < k - 8 || c === ' ' ? esc(c) : i < k ? `<b>${esc(GLY[(i * 7 + (now / 45 | 0)) % GLY.length])}</b>` : `<i>${esc(c)}</i>`).join(''); decode.r = requestAnimationFrame(run); };
-  decode.r = requestAnimationFrame(run);
-}
 
 /* fill the pages */
 const first = PAGES[1]; $('#cta').href = '#' + first; $('#cta').innerHTML = (first === 'work' ? 'See the work' : esc(label(first))) + ARROW;
@@ -105,7 +99,7 @@ function show(id, instant) {
   const wait = instant || calm || same ? 60 : 1150; busy = performance.now() + (calm || instant ? 300 : same ? 700 : len * 1000 - 300); clearTimeout(show.t);
   show.t = setTimeout(() => { el.classList.add('on'); D.body.classList.toggle('light', el.dataset.tone === 'light'); if (was && live) (el.querySelector('h1,h2') || el).setAttribute('tabindex', '-1'), (el.querySelector('h1,h2') || el).focus({ preventScroll: true }); }, wait);
   if (!same && !instant) setTimeout(() => D.body.classList.toggle('light', el.dataset.tone === 'light'), calm ? 0 : 700);
-  setTimeout(() => { D.body.dataset.page = root(page); }, instant || calm || !was ? 0 : 700); if (id === 'home') decode($('#say'), S.intro || '');
+  setTimeout(() => { D.body.dataset.page = root(page); }, instant || calm || !was ? 0 : 700);
   D.body.classList.toggle('scrolling', el.classList.contains('scroll')); D.body.classList.toggle('sheet', !!j);
   $$('#nav a,#mlist a').forEach(a => a.getAttribute('href') === '#' + root(id) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   const nx = PAGES[PAGES.indexOf(id) + 1], N = $('#next'); N.href = '#' + (nx || 'home'); N.innerHTML = nx ? `Next <b>${esc(label(nx))}</b>` : 'Back to <b>dawn</b>';
@@ -160,7 +154,7 @@ calmQ.addEventListener('change', () => { calm = calmQ.matches; if (gl) World.cal
 /* open the doors */
 const enter = s => { if (live) return; live = true; $('#gate').classList.add('gone'); $('#gate').inert = true; if (s) sound.set(true); page = ''; route(true); }; $('#enterS')?.addEventListener('click', () => enter(true)); $('#enterQ').addEventListener('click', () => enter(false));
 const prog = p => $('#gate').style.setProperty('--p', p);
-function ready() { prog(1); $('#gate').classList.add('ready'); if (S.look?.enterScreen === false) enter(false); else $('#enterQ').focus({ preventScroll: true }); }
+function ready() { prog(1); $('#gate').classList.add('ready'); if (S.look?.enterScreen === false) enter(false); else $('#gate').focus({ preventScroll: true }); }
 (async () => {
   prog(.12); field(); const want = [], put = [];
   jobs.forEach((j, i) => { if (!j.art) { want.push({ kind: i }); put.push(s => { j.art = s; const c = $$('.card .pic')[i]; c.innerHTML = `<img src="${s}" alt="">`; }); } if (!j.gal.length) for (const t of [.45, 1]) { want.push({ kind: i, turn: t, w: 900, h: 619 }); put.push(s => j.gal.push(s)); } });
@@ -168,7 +162,7 @@ function ready() { prog(1); $('#gate').classList.add('ready'); if (S.look?.enter
   const start = location.hash.slice(1), at = PAGES.includes(root(start)) ? root(start) : 'home';
   try {
     if (!window.World || !D.createElement('canvas').getContext('webgl2')) throw Error('no 3D');
-    const r = await World.init({ canvas: $('#world'), name: S.name, hue, calm, start: at, stills: want, covers: l => l.forEach((s, i) => put[i](s)), step: prog });
+    const r = await World.init({ canvas: $('#world'), name: S.name, statue: 'statue/athena', hue, calm, start: at, stills: want, covers: l => l.forEach((s, i) => put[i](s)), step: prog });
     gl = true; D.body.classList.add('gl'); D.body.classList.toggle('noname', !r.named); field();
     if (bendy()) $$('.card').forEach((c, i) => { const im = c.querySelector('img'); if (im) planes[jobs[i].id] = World.plane(c.querySelector('.pic'), im.src); });
   } catch (e) { console.warn('Showing the flat version:', e); D.body.classList.add('noname'); }
