@@ -31,4 +31,4 @@ world.js     the 3D lagoon
 letters.js   letter shapes for the 3D name
 
 CREDITS
-three.js (MIT licence). Playfair and Host Grotesk (SIL Open Font License).
+three.js (MIT licence). Playfair, Host Grotesk and Anybody (SIL Open Font License).

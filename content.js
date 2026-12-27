@@ -123,7 +123,7 @@ window.SITE = {
     menu: "Contact",
     title: "Come by, the light is on",
     text: "Write to me about policy, campaigns, design or any of the interests you found here.",
-    email: "lseidel6@gatech.edu",
+    email: "laseid5@gmail.com",
     resume: "",                      // e.g. "resume.pdf"
     links: [
       { label: "LinkedIn",  url: "https://www.linkedin.com/in/lily-seidel" }

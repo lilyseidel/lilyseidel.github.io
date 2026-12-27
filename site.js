@@ -5,7 +5,7 @@ const calmQ = matchMedia('(prefers-reduced-motion:reduce)'), fine = matchMedia('
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), get = p => p.split('.').reduce((o, k) => o?.[k], S);
 const safe = u => /^(https?:|mailto:|tel:|[\w./#-]+$)/i.test(u || '') && !/^\s*javascript:/i.test(u) ? u : '#';
 const ARROW = '<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 2l9 9M11 3.5V11H3.5"/></svg>';
-const HOUR = { home: 'Dawn', work: 'Morning', now: 'Noon', abilities: 'Late afternoon', interests: 'Dusk', contact: 'Night' };
+const HOUR = { home: 'Before dawn', work: 'Morning', now: 'Noon', abilities: 'Late afternoon', interests: 'Dusk', contact: 'Night' };
 const LIST = { work: S.work?.projects, now: S.now?.items, abilities: S.abilities?.items, interests: S.interests?.items };
 const PAGES = ['home', 'work', 'now', 'abilities', 'interests', 'contact'].filter(p => !(p in LIST) || LIST[p]?.length);
 const label = p => p === 'home' ? 'Home' : S[p].menu || p;
@@ -31,6 +31,15 @@ $$('#mlist a').forEach(a => ['pointerenter', 'focus'].forEach(e => a.addEventLis
 const menu = on => { D.body.classList.toggle('menu-open', on); $('#menu').inert = !on; $('#burger').setAttribute('aria-expanded', on); $('#burger').setAttribute('aria-label', on ? 'Close menu' : 'Open menu'); $('main').inert = on; if (on) dial(root(page)); };
 $('#burger').onclick = () => menu(!D.body.classList.contains('menu-open'));
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (D.body.classList.contains('menu-open')) { menu(false); $('#burger').focus(); } else if (page.startsWith('work-')) location.hash = 'work'; } });
+
+/* the line on the home page resolves out of moving letters */
+const GLY = 'abcdefghijklmnopqrstuvwxyz/|_-+=';
+function decode(e, t) {
+  cancelAnimationFrame(decode.r); if (calm) { e.textContent = t; return; } const t0 = performance.now() + 900, C = [...t];
+  const run = now => { const n = (now - t0) / 17, k = Math.max(0, Math.floor(n)); if (k >= C.length + 9) { e.textContent = t; return; }
+    e.innerHTML = C.map((c, i) => i < k - 8 || c === ' ' ? esc(c) : i < k ? `<b>${esc(GLY[(i * 7 + (now / 45 | 0)) % GLY.length])}</b>` : `<i>${esc(c)}</i>`).join(''); decode.r = requestAnimationFrame(run); };
+  decode.r = requestAnimationFrame(run);
+}
 
 /* fill the pages */
 const first = PAGES[1]; $('#cta').href = '#' + first; $('#cta').innerHTML = (first === 'work' ? 'See the work' : esc(label(first))) + ARROW;
@@ -96,6 +105,7 @@ function show(id, instant) {
   const wait = instant || calm || same ? 60 : 1150; busy = performance.now() + (calm || instant ? 300 : same ? 700 : len * 1000 - 300); clearTimeout(show.t);
   show.t = setTimeout(() => { el.classList.add('on'); D.body.classList.toggle('light', el.dataset.tone === 'light'); if (was && live) (el.querySelector('h1,h2') || el).setAttribute('tabindex', '-1'), (el.querySelector('h1,h2') || el).focus({ preventScroll: true }); }, wait);
   if (!same && !instant) setTimeout(() => D.body.classList.toggle('light', el.dataset.tone === 'light'), calm ? 0 : 700);
+  setTimeout(() => { D.body.dataset.page = root(page); }, instant || calm || !was ? 0 : 700); if (id === 'home') decode($('#say'), S.intro || '');
   D.body.classList.toggle('scrolling', el.classList.contains('scroll')); D.body.classList.toggle('sheet', !!j);
   $$('#nav a,#mlist a').forEach(a => a.getAttribute('href') === '#' + root(id) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   const nx = PAGES[PAGES.indexOf(id) + 1], N = $('#next'); N.href = '#' + (nx || 'home'); N.innerHTML = nx ? `Next <b>${esc(label(nx))}</b>` : 'Back to <b>dawn</b>';
