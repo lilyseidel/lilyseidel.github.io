@@ -133,7 +133,7 @@ $('#snd').onclick = () => sound.set(!sound.on); if (S.look?.sound === false) { $
 /* the loop */
 let last = 0, stop = false;
 function tick(now) {
-  const dt = Math.min(.1, (now - last) / 1000 || .016); last = now;
+  const dt = Math.min(.15, (now - last) / 1000 || .016); last = now;
   if (cur && cur.classList.contains('scroll')) { const a = cur.scrollTop; if (bendy() && Math.abs(tgt - a) > .5) { own = a + (tgt - a) * (1 - Math.pow(.0012, dt)); cur.scrollTop = own; } if (gl) { const p = Math.min(1, cur.scrollTop / 500); World.veil.target = page.startsWith('work-') ? 0 : (World.SPOTS[page]?.veil || 0) + p * .32; } } else if (gl) World.veil.target = 0;
   D.body.classList.toggle('deep', !!cur && cur.classList.contains('scroll') && cur.scrollTop > 50);
   if (page === 'interests' || $('#interests').classList.contains('on')) drift(dt);

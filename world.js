@@ -332,9 +332,9 @@ function go(id, len = 2.6) {
 
 let slow = 0, seen = 0;
 function frame(t, dt) {
-  time += calm ? 0 : dt; U.t.value = time; dt = Math.min(dt, .05);
+  time += calm ? 0 : dt; U.t.value = time; const real = dt; dt = Math.min(dt, .05);
   if (!calm && dt > 0 && ++seen > 50 && trip >= 1) { slow = lerp(slow, dt, .06); if (slow > .03 && (resize.q || 1) > .5) { resize.q = (resize.q || 1) * .8; slow = 0; seen = 0; resize(); } }
-  if (trip < 1) { trip = Math.min(1, trip + dt / tripLen); const k = ease(trip); path.c.getPointAt(k, cur.pos); cur.look.lerpVectors(path.l0, path.l1, k); setMix(path.a, SPOTS[to], k); }
+  if (trip < 1) { trip = Math.min(1, trip + real / tripLen); const k = ease(trip); path.c.getPointAt(k, cur.pos); cur.look.lerpVectors(path.l0, path.l1, k); setMix(path.a, SPOTS[to], k); }
   const e = 1 - Math.pow(.02, dt); mouse.sx = lerp(mouse.sx, mouse.x, e); mouse.sy = lerp(mouse.sy, mouse.y, e);
   const px = calm ? 0 : mouse.sx, py = calm ? 0 : mouse.sy, dx = cur.look.x - cur.pos.x, dz = cur.look.z - cur.pos.z, dl = Math.hypot(dx, dz) || 1;
   cam.position.set(cur.pos.x - dz / dl * px * .9, Math.max(.7, cur.pos.y + py * .45 + Math.sin(time * .4) * .05), cur.pos.z + dx / dl * px * .9); cam.lookAt(cur.look); cam.updateMatrixWorld();
@@ -350,7 +350,7 @@ function frame(t, dt) {
         p.o.position.copy(p.c).addScaledVector(p.off, a).addScaledVector(p.part, open); p.o.position.y += q * Math.sin(time * .8 + p.order) * .15; const s = a + open * .55; p.o.rotation.set(p.rot[0] * s, p.rot[1] * s, p.rot[2] * s); } }
   }
   gate.visible = cur.dim > .01; for (const m of mist) m.material.uniforms.k.value = m.userData.k * cur.dim;
-  if (letters?.words) { if (to !== 'home') letters.sink = Math.min(1, letters.sink + dt / .85); letters.group.visible = to === 'home' || letters.sink < 1; const mx = to === 'home' && mouse.on ? mouse.sx * Math.tan(cam.fov * Math.PI / 360) * (17 - letters.z) * cam.aspect : 99, near = mouse.sy < .45 && mouse.sy > -.75;
+  if (letters?.words) { if (to !== 'home') letters.sink = Math.min(1, letters.sink + real / .85); letters.group.visible = to === 'home' || letters.sink < 1; const mx = to === 'home' && mouse.on ? mouse.sx * Math.tan(cam.fov * Math.PI / 360) * (17 - letters.z) * cam.aspect : 99, near = mouse.sy < .45 && mouse.sy > -.75;
     for (const L of letters.list) { if (L.up < 1) { L.d -= dt; if (L.d < 0) { if (L.up === 0 && !calm) ripple(L.wx, letters.z + .6); L.up = Math.min(1, L.up + dt / 2.2); } }
       const g = near ? Math.exp(-Math.pow((L.wx - mx) / 1.1, 2)) : 0; L.dip = lerp(L.dip, g, .07); const u = (1 - Math.pow(1 - L.up, 4)) * (1 - Math.pow(clamp(letters.sink * 1.35 - L.i * .035), 2));
       L.o.position.y = L.y - (1 - u) * (letters.top + 1 + letters.tail * letters.s) + L.dip * .16 + Math.sin(time * .5 - L.i * .16) * .03; } }
