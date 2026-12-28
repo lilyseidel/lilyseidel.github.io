@@ -138,9 +138,9 @@ a:hover > .scrib::after, button:hover > .scrib::after, a:focus-visible > .scrib:
 .stage { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: clip; display: flex; flex-direction: column; }
 #river { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage header, .say { position: relative; z-index: 1; }
-.say { margin: auto; padding: 0 var(--pad); text-align: center; max-width: 760px; translate: 0 -2.5svh; }
+.say { margin: auto; padding: 0 var(--pad); text-align: center; max-width: 760px; translate: 0 -1svh; }
 .say::before { content: ""; position: absolute; inset: -34px -10px; z-index: -1; background: radial-gradient(closest-side, var(--paper) 62%, transparent); }
-.say .big { font: clamp(42px, min(4.3vw, 7.4svh), 64px)/.98 var(--hand); text-wrap: balance; }
+.say .big { font: clamp(34px, min(3.5vw, 5.9svh), 54px)/1 var(--hand); text-wrap: balance; }
 .say .small { margin: 18px auto 0; max-width: 31em; text-wrap: pretty; }
 .stars { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s; }
 .stars .art { position: absolute; width: 15px; }
@@ -293,9 +293,10 @@ footer { padding: 6px var(--pad) 96px; text-align: center; color: var(--soft); f
   .turn { position: relative; top: 0; height: 300px; order: 2; margin: 0 calc(var(--pad) * -1); }
   #things li { grid-template-columns: 74px 1fr; gap: 0 18px; padding: 26px 0 32px; }
 }
-@media (max-height: 780px) { .say { translate: 0 -6.5svh; } }
+@media (max-height: 780px) { .say { translate: 0 -3svh; } }
 @media (max-width: 1099px), (max-aspect-ratio: 1/1) { .say { margin-top: 5svh; translate: none; } }
-@media (max-width: 760px) and (max-height: 720px) { .say { margin-top: 2svh; } }
+@media (max-width: 760px) and (max-height: 720px) { .say { margin-top: 1svh; } .say .big { font-size: 29px; } .say .small { font-size: 17px; line-height: 1.32; margin-top: 10px; } }
+@media (min-width: 1700px) { .say { max-width: 880px; } }
 @media (max-width: 520px) {
   .cv article { grid-template-columns: 1fr; }
   .cv .mono { text-align: left; order: 3; padding: 0; }
@@ -370,8 +371,8 @@ footer { padding: 6px var(--pad) 96px; text-align: center; color: var(--soft); f
 
   <!-- EDIT: opening words -->
   <div class="say">
-    <p class="big rev">I want to know why the same law works so differently for different people.</p>
-    <p class="small">I’m a public policy student at Georgia Tech, working toward law school. I interned at the Georgia House in 2026, I’ve worked on two campaigns, and I made <!-- EDIT: SIMULATOR link, 1 of 2 --><a href="https://lseidel.com/election-simulator/" target="_blank" rel="noopener">an election simulator</a>.</p>
+    <p class="big rev">As AI becomes part of how laws are written, argued and decided, will the law get fairer, or will the same people keep getting left behind?</p>
+    <p class="small">That question is what drives me. I believe the future will be built on technology, and that it has to have morality at its center. I’m a public policy student at Georgia Tech, working toward law school, and I made <!-- EDIT: SIMULATOR link, 1 of 2 --><a href="https://lseidel.com/election-simulator/" target="_blank" rel="noopener">an election simulator</a>.</p>
   </div>
 
 </div>
@@ -795,7 +796,7 @@ footer { padding: 6px var(--pad) 96px; text-align: center; color: var(--soft); f
       const d = Math.min(devicePixelRatio || 1, 1.75); W = cv.clientWidth; H = cv.clientHeight;
       cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
       const tall = W < 1100 || W < H;
-      letters = [{ c: L, x: tall ? -262 : -634, y: tall ? 40 : -44, t: 0, id: 1 }, { c: S, x: tall ? 212 : 552, y: tall ? 30 : 34, t: .7, id: 2 }];
+      letters = [{ c: L, x: tall ? -262 : -634, y: tall ? 40 : -62, t: 0, id: 1 }, { c: S, x: tall ? 212 : 572, y: tall ? 30 : 14, t: .7, id: 2 }];
 if (tall) {                                                     // sits in whatever room the words leave
         const from = $('.say').offsetTop + $('.say').offsetHeight + 14, room = Math.max(150, H - from - 14);
         view.scale = Math.min(W / 960, room / 750, .8); view.oy = (from + room * .47) / H;
