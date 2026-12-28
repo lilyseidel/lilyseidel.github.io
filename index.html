@@ -141,7 +141,7 @@ a:hover > .scrib::after, button:hover > .scrib::after, a:focus-visible > .scrib:
 .say { margin: auto; padding: 0 var(--pad); text-align: center; max-width: 760px; translate: 0 -1svh; }
 .say::before { content: ""; position: absolute; inset: -34px -10px; z-index: -1; background: radial-gradient(closest-side, var(--paper) 62%, transparent); }
 .say .big { font: clamp(34px, min(3.5vw, 5.9svh), 54px)/1 var(--hand); text-wrap: balance; }
-.say .small { margin: 18px auto 0; max-width: 31em; text-wrap: pretty; }
+.say .small { margin: 16px auto 0; max-width: 33em; text-wrap: pretty; line-height: 1.36; }
 .stars { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s; }
 .stars .art { position: absolute; width: 15px; }
 [data-sky=night] .stars { opacity: 1; }
@@ -293,8 +293,9 @@ footer { padding: 6px var(--pad) 96px; text-align: center; color: var(--soft); f
   .turn { position: relative; top: 0; height: 300px; order: 2; margin: 0 calc(var(--pad) * -1); }
   #things li { grid-template-columns: 74px 1fr; gap: 0 18px; padding: 26px 0 32px; }
 }
-@media (max-height: 780px) { .say { translate: 0 -3svh; } }
+@media (max-height: 1000px) { .say { translate: 0 -6.5svh; } }
 @media (max-width: 1099px), (max-aspect-ratio: 1/1) { .say { margin-top: 5svh; translate: none; } }
+@media (max-width: 760px) { .say .small { font-size: 18px; } }
 @media (max-width: 760px) and (max-height: 720px) { .say { margin-top: 1svh; } .say .big { font-size: 29px; } .say .small { font-size: 17px; line-height: 1.32; margin-top: 10px; } }
 @media (min-width: 1700px) { .say { max-width: 880px; } }
 @media (max-width: 520px) {
@@ -372,7 +373,7 @@ footer { padding: 6px var(--pad) 96px; text-align: center; color: var(--soft); f
   <!-- EDIT: opening words -->
   <div class="say">
     <p class="big rev">As AI becomes part of how laws are written, argued and decided, will the law get fairer, or will the same people keep getting left behind?</p>
-    <p class="small">That question is what drives me. I believe the future will be built on technology, and that it has to have morality at its center. I’m a public policy student at Georgia Tech, working toward law school, and I made <!-- EDIT: SIMULATOR link, 1 of 2 --><a href="https://lseidel.com/election-simulator/" target="_blank" rel="noopener">an election simulator</a>.</p>
+    <p class="small">I believe the future will be built on technology, and that it needs morality at its center. My work so far helps people see how rules get made: committee summaries at the Georgia House, graphics that explain state policy, and <!-- EDIT: SIMULATOR link, 1 of 2 --><a href="https://lseidel.com/election-simulator/" target="_blank" rel="noopener">an election simulator</a>. I study public policy at Georgia Tech, and I want to go to law school to challenge the rules that aren’t fair.</p>
   </div>
 
 </div>
