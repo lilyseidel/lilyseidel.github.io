@@ -293,7 +293,8 @@ footer { padding: 6px var(--pad) 96px; text-align: center; color: var(--soft); f
   .turn { position: relative; top: 0; height: 300px; order: 2; margin: 0 calc(var(--pad) * -1); }
   #things li { grid-template-columns: 74px 1fr; gap: 0 18px; padding: 26px 0 32px; }
 }
-@media (max-height: 1000px) { .say { translate: 0 -6.5svh; } }
+@media (max-height: 1000px) { .say { translate: 0 -4svh; } }
+@media (max-height: 780px) { .say { translate: 0 -6.5svh; } }
 @media (max-width: 1099px), (max-aspect-ratio: 1/1) { .say { margin-top: 5svh; translate: none; } }
 @media (max-width: 760px) { .say .small { font-size: 18px; } }
 @media (max-width: 760px) and (max-height: 720px) { .say { margin-top: 1svh; } .say .big { font-size: 29px; } .say .small { font-size: 17px; line-height: 1.32; margin-top: 10px; } }
